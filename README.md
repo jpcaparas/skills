@@ -27,6 +27,7 @@ For one skill, use the exact command beside its card below. To install a categor
 ## Find a starting point
 
 - Hardening a codebase? Start with `maintainable-code`, `strong-types`, and `maintainable-tests`.
+- Auditing hidden lifecycle rules? Explicitly invoke `auditing-state-machines` for evidence-backed findings before refactoring.
 - Orienting yourself before a change? Try `zoom-out`, `eli12`, or `product-question`.
 - Turning source material into something useful? Try `youtube-transcript-dossier`, `better-writing`, or `to-diagram`.
 - Building visual output? Explore `interface-design-taste`, `modernize-ui`, `nanobanana`, or `oneshot-websites`.
@@ -45,6 +46,18 @@ For one skill, use the exact command beside its card below. To install a categor
 ## Available Skills
 
 ### Engineering
+
+#### `auditing-state-machines`
+
+`npx skills add jpcaparas/skills --skill auditing-state-machines`
+
+<p align="center">
+  <img src="skills/engineering/auditing-state-machines/skill-card.png" alt="16-bit side-scrolling pixel art badge for auditing-state-machines" width="480">
+</p>
+
+Explicitly invoked, app-agnostic audits of hidden state machines across UI, services, persistence and background work. Reconstructs reachable transitions, guards, effects and recovery; separates proven defects from risks and useful existing code; and proposes the smallest explicit model with UX, DX and AX tradeoffs. Audit-first, with implementation only when authorised and no mandatory state-machine library.
+
+In Amp, ask: “Use auditing-state-machines to audit this application; report first.” The package can also be published to a personal Amp skills repository. Its manual-only rule is instruction-based in Amp; the `disable-model-invocation` control is documented for Claude Code, not established as an Amp enforcement guarantee. Behavioural and trigger cases are bundled under `evals/`; structural validation does not establish model reliability.
 
 #### `better-chezmoi`
 

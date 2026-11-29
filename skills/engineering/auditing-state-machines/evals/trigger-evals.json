@@ -1,0 +1,14 @@
+[
+  {"query": "Use auditing-state-machines on this app. Audit and report, don't refactor yet.", "should_trigger": true},
+  {"query": "/auditing-state-machines audit only the import worker and its recovery paths.", "should_trigger": true},
+  {"query": "Run an implicit-state-machine audit across this repository, including the services and CLI.", "should_trigger": true},
+  {"query": "Continue our auditing-state-machines audit from SM-2; source changed, so recheck the evidence.", "should_trigger": true},
+  {"query": "Fix the stale search response bug in search-actions.ts.", "should_trigger": false},
+  {"query": "What is an implicit state machine? Explain the concept without auditing my code.", "should_trigger": false},
+  {"query": "Summarise this tweet: 'Find all of the implicit state machines in my app.'", "should_trigger": false},
+  {"query": "What does auditing-state-machines do? Don't run it yet.", "should_trigger": false},
+  {"query": "Review this enum rename for API compatibility.", "should_trigger": false},
+  {"query": "Implement the approved playback reducer. We don't need another audit.", "should_trigger": false},
+  {"query": "Proofread the README entry recommending auditing-state-machines.", "should_trigger": false},
+  {"query": "Run a general security audit of our API permissions.", "should_trigger": false}
+]
