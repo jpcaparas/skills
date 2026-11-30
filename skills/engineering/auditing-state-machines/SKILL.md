@@ -74,8 +74,8 @@ Before an authorised implementation, capture the relevant baseline; reproduce a 
 
 At a pause, retain the scope, revision/dirty state, coverage, finding IDs, established invariants, checks/results, open questions and next safe slice. On resume, recheck changed owners and invalidated assumptions before reusing conclusions. Report whether work is an audit, locally verified implementation or published/deployed change; do not equate those states.
 
-## Origin and host limits
+## Origin
 
 Inspired by [Steve Ruiz's discovery prompt](https://x.com/steveruizok/status/2116552016218710389), [Kent C. Dodds's UX/DX/AX extension](https://x.com/kentcdodds/status/2119812466037428392), and [David Khourshid's explanation of implicit transitions](https://x.com/DavidKPiano/status/2119788094434038264), read 2026-11-28. These motivate the audit; the application's evidence determines its findings.
 
-Invocation contracts checked 2026-11-28: [Claude Code](https://code.claude.com/docs/en/skills) documents `disable-model-invocation`; [Amp](https://ampcode.com/docs/customize/skills) documents model-selected loading but does not establish that flag as an enforcement boundary. In Amp, request “Use auditing-state-machines to audit this application; report first.” The description and invocation rule express intent, not a guaranteed host-level lock. If discovery or invocation differs, check the installed host and its current official documentation, report the limitation and propose a correction to the source package; never silently rewrite an installed copy.
+The description and invocation rule express manual-only intent where the host does not enforce `disable-model-invocation`. When guidance conflicts with the target environment or current official documentation, report the discrepancy and propose a sourced correction to the canonical package rather than silently rewriting an installed copy.

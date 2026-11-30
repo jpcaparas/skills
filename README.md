@@ -57,8 +57,6 @@ For one skill, use the exact command beside its card below. To install a categor
 
 Explicitly invoked, app-agnostic audits of hidden state machines across UI, services, persistence and background work. Reconstructs reachable transitions, guards, effects and recovery; separates proven defects from risks and useful existing code; and proposes the smallest explicit model with UX, DX and AX tradeoffs. Audit-first, with implementation only when authorised and no mandatory state-machine library.
 
-In Amp, ask: “Use auditing-state-machines to audit this application; report first.” The package can also be published to a personal Amp skills repository. Its manual-only rule is instruction-based in Amp; the `disable-model-invocation` control is documented for Claude Code, not established as an Amp enforcement guarantee. Behavioural and trigger cases are bundled under `evals/`; structural validation does not establish model reliability.
-
 #### `better-chezmoi`
 
 `npx skills add jpcaparas/skills --skill better-chezmoi`
