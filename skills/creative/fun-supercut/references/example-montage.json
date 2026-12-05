@@ -1,0 +1,41 @@
+{
+  "canvas": "portrait",
+  "output": "Beach day supercut.mp4",
+  "music": {"builtin": true, "volume": 0.28, "beat_sync": true},
+  "segments": [
+    {"id": "hook", "source": "IMG_0412.MOV", "in": 41.20, "out": 43.00, "zoom": {"from": 1.1, "to": 1.32, "focus": [0.52, 0.4]}},
+    {"id": "part1", "color": "#4DABF7", "seconds": 1.6, "transition": "flash"},
+    {"id": "car", "source": "IMG_0398.MOV", "in": 3.10, "out": 6.10, "speed": 2.0, "transition": "slide"},
+    {"id": "first_look", "source": "IMG_0398.MOV", "in": 9.40, "out": 11.80, "zoom": {"scale": 1.15, "focus": [0.5, 0.42]}},
+    {"id": "shore", "image": "IMG_0401.HEIC", "seconds": 3.0, "transition": "flash",
+     "zoom": {"from": 1.28, "to": 1.04, "focus": [0.48, 0.72], "focus_to": [0.5, 0.45]}},
+    {"id": "wide", "image": "IMG_0403.JPG", "seconds": 2.5, "fit": "blur", "transition": "smooth"},
+    {"id": "part2", "color": "#FFA94D", "seconds": 1.6, "transition": "zoom"},
+    {"id": "dig", "source": "IMG_0405.MOV", "in": 0.80, "out": 4.80, "speed": 1.5, "transition": "slide"},
+    {"id": "castle", "source": "IMG_0405.MOV", "in": 12.30, "out": 15.10},
+    {"id": "wave", "source": "IMG_0412.MOV", "in": 38.00, "out": 43.40},
+    {"id": "snap1", "image": "IMG_0407.HEIC", "fit": "polaroid", "seconds": 2.2,
+     "crop": {"center": [0.5, 0.4], "size": 0.8}, "card_caption": "Castle builders", "transition": "flash"},
+    {"id": "snap2", "image": "IMG_0409.HEIC", "fit": "polaroid", "seconds": 2.2,
+     "crop": {"center": [0.46, 0.5], "size": 0.9}, "card_caption": "Ice cream break"},
+    {"id": "snap3", "image": "IMG_0414.HEIC", "fit": "polaroid", "seconds": 2.6,
+     "crop": {"center": [0.5, 0.45], "size": 0.85}, "card_caption": "Sandy toes"}
+  ],
+  "captions": [
+    {"seg": "hook", "from": 41.30, "style": "title", "text": "SPLASH!", "tilt": -6},
+    {"seg": "part1", "style": "label", "text": "Part 1", "at": [0.5, 0.36]},
+    {"seg": "part1", "from": 0.3, "style": "title", "text": "Road trip", "at": [0.5, 0.5], "tilt": -3},
+    {"seg": "car", "until_seg": "first_look", "style": "label", "text": "Destination: beach"},
+    {"seg": "first_look", "from": 9.62, "to": 10.80, "style": "line", "text": "Look at the waves!"},
+    {"seg": "shore", "from": 1.4, "style": "pop", "text": "WOW!", "at": [0.5, 0.78], "tilt": -5},
+    {"seg": "part2", "style": "label", "text": "Part 2", "at": [0.5, 0.36]},
+    {"seg": "part2", "from": 0.45, "style": "title", "text": "Castle time!", "at": [0.5, 0.5], "tilt": 4},
+    {"seg": "castle", "from": 13.05, "to": 14.20, "style": "line", "text": "It's the biggest one!"},
+    {"seg": "wave", "from": 41.25, "style": "pop", "text": "YAY!", "at": [0.3, 0.3], "tilt": -8}
+  ],
+  "sfx": [
+    {"sound": "pop", "at_start": "first_look", "volume": 0.3},
+    {"sound": "whoosh", "before": "wave"}
+  ],
+  "end_card": {"image": "IMG_0414.HEIC", "center": [0.5, 0.42], "size": 0.75, "caption": "Best beach day!"}
+}

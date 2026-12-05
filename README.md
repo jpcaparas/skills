@@ -30,7 +30,7 @@ For one skill, use the exact command beside its card below. To install a categor
 - Auditing hidden lifecycle rules? Explicitly invoke `auditing-state-machines` for evidence-backed findings before refactoring.
 - Orienting yourself before a change? Try `zoom-out`, `eli12`, or `product-question`.
 - Turning source material into something useful? Try `youtube-transcript-dossier`, `better-writing`, or `to-diagram`.
-- Building visual output? Explore `interface-design-taste`, `modernize-ui`, `nanobanana`, or `oneshot-websites`.
+- Building visual output? Explore `interface-design-taste`, `modernize-ui`, `nanobanana`, or `oneshot-websites`; for videos and photos, `fun-supercut`.
 
 ## Category map
 
@@ -416,6 +416,16 @@ Production skill for Z.ai's web search, web reader, and Zread GitHub repository 
 </p>
 
 ElevenLabs media generation and transformation across speech, dialogue, transcription, dubbing, sound effects, isolation, music, images and video. Includes sourced API contracts, a safe Python HTTP helper, offline regressions and explicit live-verification limits.
+
+#### `fun-supercut`
+
+`npx skills add jpcaparas/skills --skill fun-supercut`
+
+<p align="center">
+  <img src="skills/creative/fun-supercut/skill-card.png" alt="16-bit side-scrolling pixel art badge for fun-supercut" width="480">
+</p>
+
+Turns phone videos and photos into a shareable supercut from a JSON plan: a teaser hook, tight cuts, speed ramps, punch-in zooms, Ken Burns photos, polaroid piles, chapter cards, transitions, word-timed captions, synthesized sound effects, a royalty-free music bed and a polaroid end card. Scans folders for capture order and duplicates, converts HDR and HEIC locally, and keeps every file on the machine.
 
 #### `interface-design-taste`
 

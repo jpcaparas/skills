@@ -1,0 +1,32 @@
+{
+  "source": "gift-reveal.mov",
+  "output": "gift-reveal fun cut.mp4",
+  "segments": [
+    {"id": "hook", "in": 31.20, "out": 32.90, "zoom": {"from": 1.1, "to": 1.35, "focus": [0.55, 0.42]}},
+    {"id": "walk", "in": 0.80, "out": 4.20, "speed": 2.0},
+    {"id": "door", "in": 6.10, "out": 8.30, "speed": 1.5},
+    {"id": "first_look", "in": 11.40, "out": 13.60},
+    {"id": "question", "in": 17.05, "out": 19.30, "zoom": {"scale": 1.2, "focus": [0.62, 0.40]}},
+    {"id": "answer", "in": 19.30, "out": 21.10},
+    {"id": "dance", "in": 26.00, "out": 29.40, "speed": 1.5},
+    {"id": "react", "in": 31.20, "out": 33.80, "zoom": {"scale": 1.35, "focus": [0.55, 0.42]}}
+  ],
+  "captions": [
+    {"seg": "hook", "from": 31.30, "style": "title", "text": "SURPRISE!", "tilt": -6},
+    {"seg": "walk", "until_seg": "door", "style": "label", "text": "Operation: Gift"},
+    {"seg": "question", "from": 17.12, "to": 18.40, "style": "line", "text": "What do you think it is?"},
+    {"seg": "answer", "from": 19.42, "to": 20.70, "style": "line", "text": "A rocket!"},
+    {"seg": "dance", "from": 26.80, "to": 27.90, "style": "pop", "text": "YAY!", "at": [0.3, 0.33], "tilt": -10},
+    {"seg": "dance", "from": 28.00, "style": "pop", "text": "WOW!", "at": [0.68, 0.55], "tilt": 8},
+    {"seg": "react", "from": 32.10, "style": "pop", "text": "hehehe!", "at": [0.42, 0.21], "tilt": -8}
+  ],
+  "sfx": [
+    {"sound": "whoosh", "before": "walk"},
+    {"sound": "whoosh", "before": "dance", "offset": 0.12},
+    {"sound": "pop", "at_start": "question", "volume": 0.3},
+    {"sound": "pop", "at_start": "react", "volume": 0.35}
+  ],
+  "end_card": {"still": 32.40, "center": [0.55, 0.45], "size": 0.75, "caption": "Best day ever!", "seconds": 3.2},
+  "look": {"contrast": 1.06, "saturation": 1.18, "gamma": 0.97},
+  "loudness": -14
+}

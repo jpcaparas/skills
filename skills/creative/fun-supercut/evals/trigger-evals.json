@@ -1,0 +1,23 @@
+[
+  {"query": "Can you make this video more fun and cut it down?", "should_trigger": true},
+  {"query": "Turn my kid's birthday clip into a fun little edit with captions and zooms.", "should_trigger": true},
+  {"query": "Make a supercut of these three beach videos with sound effects.", "should_trigger": true},
+  {"query": "Edit IMG_2041.MOV into something shareable for the family group chat.", "should_trigger": true},
+  {"query": "Add pop-up captions, punch-in zooms and a polaroid ending to this phone video.", "should_trigger": true},
+  {"query": "Trim the boring bits out of this dog video and make it punchy.", "should_trigger": true},
+  {"query": "Make a TikTok-style fun cut of my surprise party recording.", "should_trigger": true},
+  {"query": "Cut this reaction video and add YAY! and WOW! text pops.", "should_trigger": true},
+  {"query": "Make a slideshow of these photos with music.", "should_trigger": true},
+  {"query": "Stitch today's party videos and photos into one fun recap, it's fine if it's long.", "should_trigger": true},
+  {"query": "Make a supercut from my recent photos and videos in Downloads.", "should_trigger": true},
+  {"query": "Polish my Screen Studio product demo recording with zooms on the cursor.", "should_trigger": false},
+  {"query": "Generate a cinematic video of a dragon flying over Auckland.", "should_trigger": false},
+  {"query": "Transcribe this podcast episode to text.", "should_trigger": false},
+  {"query": "Convert this MOV to MP4 without changing anything.", "should_trigger": false},
+  {"query": "Edit my 40-minute wedding film with colour grading in DaVinci Resolve.", "should_trigger": false},
+  {"query": "Write a script for a YouTube video about home espresso.", "should_trigger": false},
+  {"query": "Compress this video so it fits under 25 MB for email.", "should_trigger": false},
+  {"query": "Make a PowerPoint slideshow for my quarterly business review.", "should_trigger": false},
+  {"query": "Remove the background from this product photo.", "should_trigger": false},
+  {"query": "Design a printable photo collage poster from these pictures.", "should_trigger": false}
+]
