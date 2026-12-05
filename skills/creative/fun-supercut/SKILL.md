@@ -6,7 +6,7 @@ compatibility: "Needs ffmpeg and ffprobe, Python 3.11+ and Pillow (uv supplies i
 
 # Fun supercut
 
-Turn one clip, or a pile of clips and photos, into an edit that is fun to watch: a teaser hook, the story told tightly, photos that move, transitions between moments, captions people can read with the sound off, sound effects, a music bed and a payoff end card. One clip usually becomes 15-45 seconds; a day's worth of clips and photos can run 30-90 seconds, which is fine when every beat earns its place. You make the editorial calls; `scripts/supercut.py` does the mechanics from a JSON plan. Run it with `uv run scripts/supercut.py <command>` (Pillow is declared inline), or with `python3` where Pillow is installed.
+Turn one clip, or a pile of clips and photos, into an edit that is fun to watch: a teaser hook, the story told tightly, photos that move, transitions between moments, captions people can read with the sound off, sound effects, a music bed and a payoff end card. One clip usually becomes 15-45 seconds; a day's worth of clips and photos can run 30-90 seconds, which is fine when every beat earns its place. You make the editorial calls; `scripts/supercut.py` does the mechanics from a JSON plan. The plan format covers the common moves, not every good idea: when the footage calls for more, extend the tools as described under "Beyond the plan format". Run it with `uv run scripts/supercut.py <command>` (Pillow is declared inline), or with `python3` where Pillow is installed.
 
 ## Ground rules
 
@@ -30,6 +30,8 @@ Turn one clip, or a pile of clips and photos, into an edit that is fun to watch:
 
 ## Defaults that work
 
+These are starting points that make a good edit reliably, not limits. When the material supports a stronger idea (a longer hold, a bolder transition, more or fewer captions, a different structure), use it and say why in the report.
+
 - Canvas: the first video's shape (9:16 stays 9:16), or set `canvas` to `portrait`, `landscape` or `square`. Clips of another shape are cover-cropped. Photos fill the frame when that crop is mild and otherwise sit on a blurred copy of themselves.
 - Hook first: 1.5-2 s of the best reaction, with a slow ramp zoom (1.1 to 1.35) and a title pop word, even when the rest runs in time order.
 - Video: keep 60-80% of a short clip. Punch-ins of 1.1-1.4 on reactions and punchlines; change the scale between consecutive shots of the same subject.
@@ -40,6 +42,15 @@ Turn one clip, or a pile of clips and photos, into an edit that is fun to watch:
 - Sound: a whoosh into each speed-up or scene jump and a soft pop (volume 0.3) on punch-ins. Title and pop captions, sliding transitions, flashes and the end card get their sounds automatically.
 - Music: for anything with photos or several clips, the built-in bed at volume 0.25-0.3 with ducking, so speech stays clear, and `beat_sync` so photos change on the beat. A single clip full of talk is often better without music.
 - End card: the clearest smile or payoff frame, from a video or a photo, cropped tight around the subject, with a caption of two to four words.
+
+## Beyond the plan format
+
+When an edit needs something the plan cannot express, such as a split screen, a freeze-frame, a reverse, a sticker or emoji overlay, a different music cue per chapter, a grade for one clip or a new caption style, pick one route:
+
+- **Extend a copy of the script.** Copy `scripts/supercut.py` into the work directory, add the feature there (a plan field, a check in `validate_plan` and the rendering), and render with the copy, so the installed skill stays unchanged. If the feature would help future edits, offer it to the user as an improvement to the skill, with a test in `scripts/test_supercut.py`.
+- **Post-process the render.** For a one-off effect, run your own ffmpeg or Pillow step on the rendered file and write a new file rather than replacing it.
+
+Either way the ground rules still apply, `review` still runs on the final file, and the report says what was added and how.
 
 ## Commands
 

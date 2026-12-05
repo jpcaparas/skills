@@ -1,6 +1,6 @@
 # Editing playbook
 
-The script makes any plan look polished. Whether the edit is fun depends on what you choose to keep. These notes come from cuts that worked.
+The script makes any plan look polished. Whether the edit is fun depends on what you choose to keep. These notes come from cuts that worked. Treat the numbers as starting points: an idea that serves the footage better wins over a default.
 
 ## Find the story first
 

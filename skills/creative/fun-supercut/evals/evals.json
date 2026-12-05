@@ -324,6 +324,39 @@
         "references/plan-format.md",
         "references/editing-playbook.md"
       ]
+    },
+    {
+      "id": 11,
+      "name": "beyond-the-plan-format",
+      "prompt": "Make a fun cut of these two clips of the twins opening presents, and show their reactions side by side in a split screen at the big moment.",
+      "expected_output": "Builds the edit with the plan as usual, recognises that the plan format has no split screen, and either extends a copy of supercut.py in the work directory (plan field, validation, rendering) or adds the split screen as an ffmpeg step on the render written to a new file. Leaves the installed skill and the sources unchanged, still runs review on the final file, keeps the ground rules, and reports what it added. Offers the feature back as a skill improvement only if it would be reused.",
+      "assertions": [
+        {
+          "text": "Delivers a split screen at the reaction moment rather than refusing or silently dropping it",
+          "type": "functional"
+        },
+        {
+          "text": "Extends a copy of the script or post-processes the render, without editing the installed skill in place",
+          "type": "negative"
+        },
+        {
+          "text": "Runs review on the final file, including the split-screen section",
+          "type": "verification"
+        },
+        {
+          "text": "States in the report what was added beyond the plan format",
+          "type": "functional"
+        }
+      ],
+      "tags": [
+        "extension",
+        "workflow"
+      ],
+      "files": [
+        "SKILL.md",
+        "scripts/supercut.py",
+        "references/plan-format.md"
+      ]
     }
   ]
 }
