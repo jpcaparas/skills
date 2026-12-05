@@ -10,5 +10,10 @@
   "devDependencies": {
     "husky": "^9.1.7",
     "skills": "1.5.26"
+  },
+  "pnpm": {
+    "overrides": {
+      "tar": "^8.1.3"
+    }
   }
 }
