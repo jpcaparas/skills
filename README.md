@@ -455,7 +455,7 @@ Reworks the interface of an existing site or app so it is faster, better looking
   <img src="skills/creative/nanobanana/skill-card.png" alt="16-bit side-scrolling pixel art badge for nanobanana" width="480">
 </p>
 
-Generates and edits images with Nano Banana 2.1 only: text-to-image, photo edits, multi-reference composites, multi-turn refinement, search-grounded visuals, infographics and other text-heavy visuals, 512px to 4K, and half-price batch jobs, with a pinned-model helper, measured costs, and a free API drift check.
+Generates and edits images with Nano Banana 3. Make a sticker with real transparency, change just the masked part of a photo, split a scene into layers, or generate an SVG with editable text and a PNG preview. The helper also supports direct upscaling to 8K, multi-turn refinement, search-grounded visuals and half-price batch jobs.
 
 #### `oneshot-websites`
 

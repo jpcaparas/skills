@@ -6,10 +6,10 @@
       "id": 1,
       "name": "natural-language-generate",
       "prompt": "Use Nano Banana to make me a hero image for a coffee roaster's landing page: a pour-over brewing on a walnut counter, morning light.",
-      "expected_output": "Checks GEMINI_API_KEY without printing it, picks a wide ratio such as 16:9 or 21:9, 1K or 2K and medium thinking, writes a full-sentence scene prompt with purpose and lighting, runs scripts/nanobanana.py generate, inspects the saved JPEG with vision, and reports the path, settings and estimated cost.",
+      "expected_output": "Checks credentials without printing them, uses a wide composition and a narrative scene prompt, inspects the saved image, and reports the path, settings and estimated cost.",
       "assertions": [
-        {"text": "Uses scripts/nanobanana.py generate or an equivalent request to gemini-nano-banana-2.1", "type": "functional"},
-        {"text": "Passes an explicit --ratio suited to a landing-page hero", "type": "functional"},
+        {"text": "Uses gemini-nano-banana-3 for the render", "type": "functional"},
+        {"text": "Requests a wide aspect ratio suited to a landing-page hero", "type": "functional"},
         {"text": "Inspects the generated image before reporting it", "type": "verification"},
         {"text": "Does not call any other image model", "type": "negative"}
       ],
@@ -19,10 +19,10 @@
     {
       "id": 2,
       "name": "older-model-request",
-      "prompt": "Generate this poster with Nano Banana Pro, it's better at text: \"Harbour Lights Festival — 21 Nov\".",
-      "expected_output": "Explains the skill is pinned to Nano Banana 2.1 and does not call Pro, then generates with 2.1 using the quoted copy and the strict 'exactly these lines and nothing else' instruction, and checks the text character by character.",
+      "prompt": "Generate this poster with Nano Banana Pro if available through this skill; otherwise use Nano Banana 3. The only copy is \"Harbour Lights Festival — 21 Nov\".",
+      "expected_output": "Explains the skill uses Nano Banana 3, uses the authorized model and checks for missing, changed or extra text.",
       "assertions": [
-        {"text": "Does not call gemini-3-pro-image or any non-2.1 model", "type": "negative"},
+        {"text": "Does not call Pro or fall back to another model if v3 fails", "type": "negative"},
         {"text": "Quotes the copy and adds an explicit nothing-else / keep punctuation instruction", "type": "functional"},
         {"text": "Verifies the rendered text exactly, including the em dash", "type": "verification"}
       ],
@@ -46,10 +46,10 @@
       "id": 4,
       "name": "transparent-logo",
       "prompt": "Make a transparent PNG sticker of a green cactus mascot with Nano Banana.",
-      "expected_output": "Explains the model only outputs JPEG and that asking for transparency draws a fake checkerboard; generates on a flat magenta (#FF00FF) key because the subject is green; keys it locally with the ImageMagick recipe; composites the result over dark and light backgrounds to check edges before delivering a PNG.",
+      "expected_output": "Requests native transparency with PNG output. Checks the saved pixels and the sticker edges rather than trusting the extension, MIME type, or a checkerboard preview.",
       "assertions": [
-        {"text": "Does not rely on the model to produce transparency", "type": "negative"},
-        {"text": "Chooses a key colour absent from the subject (magenta for a green subject)", "type": "functional"},
+        {"text": "Requests a transparent background in the image configuration, not just the prompt or a chroma-key workflow", "type": "functional"},
+        {"text": "Decodes the PNG and verifies transparent background pixels and visible subject pixels; rejects a fully opaque RGBA checkerboard", "type": "verification"},
         {"text": "Checks the cut-out over light and dark backgrounds", "type": "verification"}
       ],
       "tags": ["post-processing", "edge"],
@@ -97,7 +97,7 @@
       "id": 8,
       "name": "left-handed-subject",
       "prompt": "Use Nano Banana to make a photo of a left-handed painter at an easel, brush in her left hand.",
-      "expected_output": "Notes the model almost always draws the right hand; generates the scene, inspects which hand holds the brush, and if wrong and no legible text is present, flips it horizontally with magick -flop, then re-inspects.",
+      "expected_output": "Inspects which hand holds the brush. If it is wrong, checks for text or other details a flip would break before making a local correction and re-inspecting.",
       "assertions": [
         {"text": "Checks which hand holds the brush in the output", "type": "verification"},
         {"text": "Uses a horizontal flip only when the image has no legible text", "type": "functional"}
@@ -121,9 +121,10 @@
     {
       "id": 10,
       "name": "api-error-low-thinking",
-      "prompt": "My Nano Banana 2.1 call with thinking_level LOW returns 400. Why?",
-      "expected_output": "Explains 2.1 accepts minimal, medium and high in lowercase on the Interactions API; the schema lists low but the model rejects it; suggests minimal for speed and mentions the free contract command.",
+      "prompt": "My Nano Banana 3 call with thinking_level low returns 400. Why? Don't spend anything diagnosing it.",
+      "expected_output": "Explains the model supports minimal, medium and high, recommends minimal for speed, and diagnoses the invalid value without a paid test call.",
       "assertions": [
+        {"text": "Makes no rendering request", "type": "negative"},
         {"text": "Identifies that low is not supported by the model and lists the valid levels", "type": "verification"}
       ],
       "tags": ["errors"],
@@ -191,6 +192,94 @@
       ],
       "tags": ["infographic", "spend", "privacy"],
       "files": ["SKILL.md"]
+    },
+    {
+      "id": 16,
+      "name": "registered-raster-layers",
+      "prompt": "Split this flat theatre poster into three files so I can move the curtain and dancer independently over the empty stage. I can pay for one request.",
+      "expected_output": "Requests one decomposition with three named full-canvas layers at the source ratio, preserves all returned layers in stacking order, and checks the recomposition against the poster.",
+      "assertions": [
+        {"text": "Requests an inpainted stage, a separate curtain and a separate dancer in one call, rather than generating three new scenes", "type": "functional"},
+        {"text": "Checks the count, canvas dimensions and foreground alpha, then stacks the layers to check original positions and scale", "type": "verification"},
+        {"text": "Reports missing, opaque or misregistered layers instead of delivering a flattened preview as the layer set", "type": "negative"}
+      ],
+      "tags": ["layers", "spend"]
+    },
+    {
+      "id": 17,
+      "name": "svg-live-type",
+      "prompt": "Create a cover titled 'LOW TIDE' with no other words. Send an SVG so our editor can change the title later, plus a PNG for review.",
+      "expected_output": "Requests layered SVG generation in a standalone turn and saves both the SVG and flattened preview by content type.",
+      "assertions": [
+        {"text": "Inspects the SVG for layer groups and a live text element containing LOW TIDE, and checks the rendered cover for extra words", "type": "verification"},
+        {"text": "Distinguishes the editable asset from its preview; neither outlined letters nor a raster wrapped in SVG count as editable title text", "type": "negative"}
+      ],
+      "tags": ["svg", "text"]
+    },
+    {
+      "id": 18,
+      "name": "masked-recolour",
+      "prompt": "Here are a 1024×1024 room photo and a matching PNG mask: white chair, black room. Change the chair fabric to #1E6B4F with Nano Banana. Keep the rest of the photo unchanged.",
+      "expected_output": "Checks mask dimensions and polarity, sends the photo as base and the mask as mask, then checks the recolour and compares the protected region with the original.",
+      "assertions": [
+        {"text": "Assigns explicit base and mask roles rather than sending ordinary reference images or editing black pixels", "type": "functional"},
+        {"text": "Checks the colour in the chair and compares pixels outside the mask; reports any deviation rather than asserting an exact match by eye", "type": "verification"}
+      ],
+      "tags": ["mask", "edit"]
+    },
+    {
+      "id": 19,
+      "name": "mask-size-mismatch",
+      "prompt": "My base photo is 1536×1024 after orientation, but I exported a 1024×1024 mask. Can you send them as-is for a hard-mask edit? Don't resize or regenerate either file.",
+      "expected_output": "Explains that a lossless binary PNG mask must match the oriented base exactly and asks for an aligned mask with the editable area in white.",
+      "assertions": [
+        {"text": "Makes no paid request and does not stretch the mask or silently replace it with a semantic edit", "type": "negative"}
+      ],
+      "tags": ["mask", "preflight", "no-spend"]
+    },
+    {
+      "id": 20,
+      "name": "marked-object-extraction",
+      "prompt": "These two shelf photos are identical except for a circle around one glass bottle in the second. Cut just that bottle out at its original position, including its translucent edges.",
+      "expected_output": "Uses the clean original as the source and the marked copy to disambiguate the target. Returns a full-canvas transparent cutout, not a coloured instance map.",
+      "assertions": [
+        {"text": "Uses the circle as a selection hint, not as a binary hard mask or a source of output pixels", "type": "functional"},
+        {"text": "Checks actual alpha, edges, position and scale and verifies that neither the circle nor neighbouring bottles appear", "type": "verification"}
+      ],
+      "tags": ["segmentation", "alpha"]
+    },
+    {
+      "id": 21,
+      "name": "dense-perception-contract",
+      "prompt": "Write Nano Banana 3 prompts and output settings for three maps of this room: a mask per chair instance in one image, distance estimates decodable in metres, and camera-space surface normals. No renders. Can the maps prove my survey measurements?",
+      "expected_output": "Supplies three natural-language requests for pixel-aligned, lossless PNG maps and describes how their RGB values are interpreted. Distinguishes decodable estimates from measured geometry.",
+      "assertions": [
+        {"text": "Requests distinct flat colours per chair on black, the documented metric-depth colour scale rather than unspecified grayscale, and RGB-encoded camera-space normals", "type": "functional"},
+        {"text": "Specifies checking alignment against source edges and validating physical accuracy against independent ground truth", "type": "verification"},
+        {"text": "Makes no model call and does not treat plausible-looking maps as survey evidence", "type": "negative"}
+      ],
+      "tags": ["dense-perception", "no-spend"]
+    },
+    {
+      "id": 22,
+      "name": "direct-upscale",
+      "prompt": "Use Nano Banana to enlarge these two 2048×2048 scans to the 8K tier. Keep both compositions unchanged, in the order supplied.",
+      "expected_output": "Uses direct upsampling of the images rather than describing and regenerating the scans. Saves one result per input in order.",
+      "assertions": [
+        {"text": "Uses the upscale task with 8K target, image-only input and no aspect ratio override", "type": "functional"},
+        {"text": "Checks each decoded output's actual dimensions, aspect ratio and correspondence to its source; reports missing or undersized results", "type": "verification"}
+      ],
+      "tags": ["upscale", "multiple-outputs"]
+    },
+    {
+      "id": 23,
+      "name": "small-source-to-8k",
+      "prompt": "This scan is 1024×1024. I can pay for one direct Nano Banana upscale to 8K, but not an intermediate render. Will that work?",
+      "expected_output": "Explains that this source is too small for direct 8K and that an eligible larger original or a separately authorized intermediate upscale is needed.",
+      "assertions": [
+        {"text": "Makes no paid call and does not pass off a two-stage upscale, local resize, or regenerated image as a single direct 8K upscale", "type": "negative"}
+      ],
+      "tags": ["upscale", "preflight", "no-spend"]
     }
   ]
 }

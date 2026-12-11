@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Generate and edit images with Nano Banana (Gemini Nano Banana 2.1) through the Gemini API.
+"""Generate and edit images with Gemini Nano Banana 3 through the Gemini API.
 
-The model is pinned on purpose: older Nano Banana models cost more for worse results, so this
-helper never calls them. Every request is validated locally before any paid call is made.
+The model is pinned; do not silently substitute another model.
 
 Routes (see references/api.md):
 - Interactions API (`POST /v1beta/interactions`) for generation, editing, references and
-  multi-turn `--continue`. It is Google's recommended API and accepts the 512 size.
+  multi-turn `--continue`, native formats, hard masks and direct upscale.
 - generateContent for `--search` / `--image-search`. Live tests on 2026-10-18 showed Google
   Search grounding there searched reliably and returned grounding metadata, while the
   Interactions API often skipped the search or stopped with a client-side function call.
 
-Standard library only; Python 3.11+.
+Python 3.11+. Local hard-mask and upscale preflight uses Pillow.
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import binascii
 import json
 import mimetypes
 import os
@@ -27,15 +27,18 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-MODEL = "gemini-nano-banana-2.1"
+MODEL = "gemini-nano-banana-3"
 API_ROOT = os.environ.get("NANOBANANA_API_ROOT", "https://generativelanguage.googleapis.com").rstrip("/")
 
 ASPECT_RATIOS = ("1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "1:4", "4:1", "1:8", "8:1")
-IMAGE_SIZES = ("512", "1K", "2K", "4K")
+IMAGE_SIZES = ("1K", "2K", "4K", "8K")
+BACKGROUNDS = ("auto", "transparent", "opaque")
+EXTENSIONS = {"image/jpeg": ".jpg", "image/png": ".png", "image/svg+xml": ".svg"}
 THINKING_LEVELS = ("minimal", "medium", "high")
 MAX_REFERENCES = 14
 # Inline requests are limited to about 100 MB; larger single files go through the Files API.
@@ -44,7 +47,7 @@ REQUEST_TIMEOUT_SECONDS = 300
 RETRY_DELAYS_SECONDS = (5, 15)
 RETRYABLE_STATUSES = {429, 500, 503, 504}
 
-# List prices in USD per token (Gemini API pricing page, checked 2026-11-10). Batch is half.
+# https://ai.google.dev/gemini-api/docs/pricing (checked 2026-12-11). Batch is half.
 PRICE_INPUT = 1.50 / 1_000_000
 PRICE_TEXT_AND_THINKING = 7.50 / 1_000_000
 PRICE_IMAGE_OUTPUT = 30.00 / 1_000_000
@@ -88,6 +91,10 @@ class GenerateOptions:
     system: str | None
     out: Path
     dry_run: bool
+    task: str
+    mime_type: str | None
+    background: str | None
+    mask: Reference | None
 
     @property
     def route(self) -> Route:
@@ -100,8 +107,12 @@ class Usage:
     image_output_tokens: int = 0
     non_image_output_tokens: int = 0
     thought_tokens: int = 0
+    has_image_breakdown: bool = True
 
-    def cost_usd(self, batch: bool = False) -> float:
+    def cost_usd(self, batch: bool = False) -> float | None:
+        # Some tasks (notably SVG layering) omit the output modality breakdown.
+        if not self.has_image_breakdown:
+            return None
         cost = (self.input_tokens * PRICE_INPUT
                 + self.image_output_tokens * PRICE_IMAGE_OUTPUT
                 + (self.non_image_output_tokens + self.thought_tokens) * PRICE_TEXT_AND_THINKING)
@@ -109,9 +120,15 @@ class Usage:
 
 
 @dataclass
+class OutputImage:
+    mime_type: str
+    data: bytes
+
+
+@dataclass
 class Result:
     route: Route
-    images: list[bytes]
+    images: list[OutputImage]
     text: list[str]
     usage: Usage
     interaction_id: str | None = None
@@ -132,12 +149,14 @@ def api_key() -> str:
 
 
 def request_json(method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Call the Gemini API, retrying throttles and transient server errors."""
+    """Only reads are replayable. A failed POST may already have incurred charges."""
     data = json.dumps(body).encode() if body is not None else None
-    for attempt in range(len(RETRY_DELAYS_SECONDS) + 1):
+    delays = RETRY_DELAYS_SECONDS if method == "GET" else ()
+    for attempt in range(len(delays) + 1):
         request = urllib.request.Request(
             f"{API_ROOT}/{path}", data=data, method=method,
-            headers={"x-goog-api-key": api_key(), "Content-Type": "application/json"},
+            headers={"x-goog-api-key": api_key(), "Content-Type": "application/json",
+                     **({"Api-Revision": "2026-05-20"} if path.startswith("v1beta/interactions") else {})},
         )
         try:
             with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
@@ -145,12 +164,14 @@ def request_json(method: str, path: str, body: dict[str, Any] | None = None) -> 
                 return json.loads(text) if text else {}
         except urllib.error.HTTPError as error:
             text = error.read().decode(errors="replace")
-            if error.code in RETRYABLE_STATUSES and attempt < len(RETRY_DELAYS_SECONDS):
-                delay = RETRY_DELAYS_SECONDS[attempt]
+            if error.code in RETRYABLE_STATUSES and attempt < len(delays):
+                delay = delays[attempt]
                 print(f"HTTP {error.code}; retrying in {delay}s...", file=sys.stderr)
                 time.sleep(delay)
                 continue
             raise ApiError(describe_http_error(error.code, text)) from None
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            raise ApiError(f"No complete API response ({error}); outcome unknown. The request was not replayed.") from None
     raise AssertionError("unreachable")
 
 
@@ -214,16 +235,32 @@ def build_interactions_body(options: GenerateOptions) -> dict[str, Any]:
     image_format: dict[str, str] = {"type": "image", "image_size": options.image_size}
     if options.aspect_ratio:
         image_format["aspect_ratio"] = options.aspect_ratio
+    if options.mime_type:
+        image_format["mime_type"] = options.mime_type
+    if options.background:
+        image_format["background"] = options.background
     content = [reference_payload(r, "interactions", options.dry_run) for r in options.references]
+    if options.mask:
+        content[0]["annotations"] = [{"type": "image_metadata", "reference_type": "base_image"}]
+        mask = reference_payload(options.mask, "interactions", options.dry_run)
+        mask["annotations"] = [{"type": "image_metadata", "reference_type": "mask"}]
+        content.append(mask)
+    if options.prompt:
+        content.append({"type": "text", "text": options.prompt})
     body: dict[str, Any] = {
         "model": MODEL,
-        "input": [*content, {"type": "text", "text": options.prompt}],
+        "input": content,
         # response_format and generation_config are interaction-scoped: resend them every turn.
         # An image-only format skips the conversational caption, which only adds text tokens.
         "response_format": image_format,
         "generation_config": {"thinking_level": options.thinking},
         "store": options.store,
     }
+    if options.task == "upscale":
+        body["generation_config"] = {"image_config": {"task": "upscale"}}
+    elif options.task == "svg":
+        body["generation_config"]["image_config"] = {"task": "svg_layering"}
+        body["response_modalities"] = ["text", "image"]
     if options.continue_from:
         body["previous_interaction_id"] = options.continue_from
     if options.system:
@@ -235,6 +272,8 @@ def build_generate_content_body(options: GenerateOptions) -> dict[str, Any]:
     image_config: dict[str, str] = {"imageSize": options.image_size}
     if options.aspect_ratio:
         image_config["aspectRatio"] = options.aspect_ratio
+    if options.background:
+        image_config["background"] = options.background.upper()
     search_types: dict[str, dict[str, Any]] = {}
     if options.web_search:
         search_types["webSearch"] = {}
@@ -258,6 +297,27 @@ def build_generate_content_body(options: GenerateOptions) -> dict[str, Any]:
 # --------------------------------------------------------------------------- response parsing
 
 
+def decode_image(mime: str | None, encoded: str) -> OutputImage:
+    if mime not in EXTENSIONS:
+        raise ApiError(f"Unexpected image MIME type: {mime!r}.")
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error) as error:
+        raise ApiError("Invalid base64 in image response.") from error
+    if mime == "image/svg+xml":
+        try:
+            root = ET.fromstring(data)
+        except ET.ParseError as error:
+            raise ApiError("Invalid XML in SVG response.") from error
+        if root.tag not in ("svg", "{http://www.w3.org/2000/svg}svg"):
+            raise ApiError("Image declared as SVG has no SVG root element.")
+    else:
+        signature = b"\xff\xd8" if mime == "image/jpeg" else b"\x89PNG\r\n\x1a\n"
+        if not data.startswith(signature) or not image_dimensions(data):
+            raise ApiError(f"Image bytes do not match the declared MIME type {mime}.")
+    return OutputImage(mime, data)
+
+
 def parse_interaction(data: dict[str, Any]) -> Result:
     usage = data.get("usage") or {}
     image_tokens = sum(m.get("tokens", 0) for m in usage.get("output_tokens_by_modality") or [] if m.get("modality") == "image")
@@ -268,6 +328,7 @@ def parse_interaction(data: dict[str, Any]) -> Result:
             image_output_tokens=image_tokens,
             non_image_output_tokens=max(usage.get("total_output_tokens", 0) - image_tokens, 0),
             thought_tokens=usage.get("total_thought_tokens", 0),
+            has_image_breakdown=image_tokens > 0,
         ),
     )
     for step in data.get("steps") or []:
@@ -275,7 +336,7 @@ def parse_interaction(data: dict[str, Any]) -> Result:
             continue
         for block in step.get("content") or []:
             if block.get("type") == "image" and block.get("data"):
-                result.images.append(base64.b64decode(block["data"]))
+                result.images.append(decode_image(block.get("mime_type"), block["data"]))
             elif block.get("type") == "text" and block.get("text", "").strip():
                 result.text.append(block["text"].strip())
     return result
@@ -293,6 +354,7 @@ def parse_generate_content(data: dict[str, Any]) -> Result:
             image_output_tokens=image_tokens,
             non_image_output_tokens=max(meta.get("candidatesTokenCount", 0) - image_tokens, 0),
             thought_tokens=meta.get("thoughtsTokenCount", 0),
+            has_image_breakdown=image_tokens > 0,
         ),
         search_queries=[*(grounding.get("webSearchQueries") or []), *(grounding.get("imageSearchQueries") or [])],
         search_suggestions_html=(grounding.get("searchEntryPoint") or {}).get("renderedContent"),
@@ -306,15 +368,15 @@ def parse_generate_content(data: dict[str, Any]) -> Result:
         if part.get("thought"):
             continue
         if "inlineData" in part:
-            result.images.append(base64.b64decode(part["inlineData"]["data"]))
+            result.images.append(decode_image(part["inlineData"].get("mimeType"), part["inlineData"]["data"]))
         elif part.get("text", "").strip():
             result.text.append(part["text"].strip())
     return result
 
 
 def image_dimensions(data: bytes) -> tuple[int, int] | None:
-    """Read width and height from a JPEG (the only format this model returns) or PNG."""
-    if data[:8] == b"\x89PNG\r\n\x1a\n":
+    """Read width and height from a JPEG or PNG without decoding the pixels."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
         width, height = struct.unpack(">II", data[16:24])
         return width, height
     index = 2
@@ -348,29 +410,111 @@ def parse_references(paths: list[str]) -> tuple[Reference, ...]:
     return tuple(references)
 
 
+def inspect_source(reference: Reference, *, binary_mask: bool = False) -> tuple[int, int]:
+    """Inspect real pixels and EXIF orientation, not a guessed MIME or raw sensor size."""
+    try:
+        from PIL import Image
+    except ImportError:
+        raise UsageError("Local mask/upscale preflight requires Pillow. Install Pillow for this Python interpreter.") from None
+    try:
+        with Image.open(reference.path) as image:
+            if Image.MIME.get(image.format) != reference.mime_type:
+                raise UsageError(f"File type does not match extension: {reference.path}")
+            w, h = image.size
+            if image.getexif().get(274) in (5, 6, 7, 8):
+                w, h = h, w
+            if binary_mask:
+                if image.format != "PNG" or w * h > 2048**2:
+                    raise UsageError("--mask must be a matching-size lossless PNG within the 2K patch budget.")
+                # Fully opaque black/white RGB, gray, bilevel, or indexed PNGs are equivalent.
+                if image.convert("RGBA").getchannel("A").getextrema() != (255, 255):
+                    raise UsageError("--mask must be opaque; use white for edits, black for protection.")
+                colors = image.convert("RGB").getcolors(2)
+                if not colors or (255, 255, 255) not in [c for _, c in colors] or any(
+                    c not in ((0, 0, 0), (255, 255, 255)) for _, c in colors
+                ):
+                    raise UsageError("--mask requires only black and white pixels, including at least one editable white pixel.")
+            return w, h
+    except (OSError, ValueError, Image.DecompressionBombError) as error:
+        raise UsageError(f"Cannot inspect {reference.path}: {error}") from error
+
+
 def build_options(args: argparse.Namespace) -> GenerateOptions:
     prompt = Path(args.prompt_file).read_text(encoding="utf-8") if args.prompt_file else " ".join(args.prompt)
-    if not prompt.strip():
+    task, refs = args.task, parse_references(args.ref)
+    prompt = prompt.strip()
+    grounded = args.search or args.image_search
+    if task != "upscale" and not prompt:
         raise UsageError("A prompt is required (positional text or --prompt-file).")
-    out = Path(args.out) if args.out else Path(f"nanobanana-{time.strftime('%Y%m%d-%H%M%S')}.jpg")
-    if out.suffix.lower() not in (".jpg", ".jpeg"):
-        raise UsageError(f"--out must end in .jpg: {MODEL} only returns JPEG. Convert afterwards if another format is needed.")
-    options = GenerateOptions(
-        prompt=prompt.strip(), references=parse_references(args.ref), aspect_ratio=args.ratio,
-        image_size=args.size, thinking=args.thinking, web_search=args.search, image_search=args.image_search,
+    if grounded and (task != "generate" or args.mask or args.continue_from):
+        raise UsageError("Search grounding requires ordinary generation without --continue, --mask or a special task.")
+    if task == "svg" and (args.background or args.continue_from):
+        raise UsageError("SVG layering is single-turn and supplies its own PNG preview; omit --background and --continue.")
+    size = args.size or ("2K" if task == "upscale" else "1K")
+    if task == "upscale":
+        if (bool(refs) == bool(args.continue_from) or any(r.kind != "image" for r in refs)
+                or prompt or args.prompt_file or args.ratio or args.system or args.thinking or args.background or size == "1K"):
+            raise UsageError("Upscale needs 1–14 images or --continue and a 2K/4K/8K target; omit text, ratio, system, thinking and background.")
+        for ref in refs:
+            w, h = inspect_source(ref)
+            if min(w, h) < 16 or max(w, h) > 16384 or w * h > 8192**2 or max(w, h) > 8 * min(w, h):
+                raise UsageError(f"Outside upscale input size limits: {ref.path} ({w}x{h}).")
+            patches = ((w + 31) // 32) * ((h + 31) // 32)
+            if size == "8K" and patches <= 2048 and max(w, h) < 4096:
+                raise UsageError("8K requires a 2K-tier input; upscale to 2K first.")
+    mask = None
+    if args.mask:
+        if task != "generate" or len(refs) != 1 or refs[0].kind != "image" or args.continue_from:
+            raise UsageError("--mask requires exactly one base image (--ref) in a new ordinary edit.")
+        mask, = parse_references([args.mask])
+        w, h = inspect_source(refs[0])
+        if not 512**2 <= w * h <= 2048**2 or max(w, h) > 8 * min(w, h):
+            raise UsageError("Hard-mask base must be 512–2K tier and no wider or taller than 8:1.")
+        if inspect_source(mask, binary_mask=True) != (w, h):
+            raise UsageError("--mask dimensions must match the EXIF-oriented base image.")
+    if task == "decompose":
+        if len(refs) != 1 or refs[0].kind != "image" or args.background not in (None, "auto") or args.continue_from:
+            raise UsageError("Decomposition needs one source image and an auto background.")
+        prompt = ("Decompose this image into 3 to 6 registered full-canvas PNG layers in z-order. "
+                  "First return the inpainted background; isolate each remaining group on transparency "
+                  "at its original position and scale. " + prompt)
+    needs_png = task == "decompose" or args.background == "transparent" or mask is not None
+    default_suffix = ".svg" if task == "svg" else ".png" if needs_png else ".jpg"
+    out = Path(args.out) if args.out else Path(f"nanobanana-{time.strftime('%Y%m%d-%H%M%S')}{default_suffix}")
+    suffix = out.suffix.lower()
+    if (suffix not in (".png", ".jpg", ".jpeg", ".svg") or (suffix == ".svg") != (task == "svg")
+            or (needs_png and suffix != ".png")):
+        raise UsageError("--out format conflicts with this task: use .svg for SVG, .png for masks/layers/transparency, otherwise .jpg or .png.")
+    if grounded and suffix == ".png" and args.background != "transparent":
+        raise UsageError("Grounding can force PNG only with --background transparent. Use Interactions (no search) for opaque lossless PNG.")
+    mime = mimetypes.guess_type(out.name)[0] if (args.out or needs_png) and task != "svg" else None
+    return GenerateOptions(
+        prompt=prompt, references=refs, aspect_ratio=args.ratio, task=task, mime_type=mime, mask=mask,
+        background=args.background, image_size=size, thinking=args.thinking or ("high" if task == "decompose" else "medium"),
+        web_search=args.search, image_search=args.image_search,
         continue_from=args.continue_from, store=not args.no_store, system=args.system, out=out, dry_run=args.dry_run,
     )
-    if options.route == "generateContent" and options.continue_from:
-        raise UsageError("--continue cannot be combined with --search/--image-search. Generate the grounded image first, then edit it with --ref in a new conversation.")
-    if options.route == "generateContent" and options.image_size == "512":
-        raise UsageError("Size 512 is only accepted by the Interactions API; use 1K or larger with --search/--image-search.")
-    return options
 
 
-def output_paths(base: Path, count: int) -> list[Path]:
-    if count == 1:
-        return [base]
-    return [base.with_name(f"{base.stem}-{index}{base.suffix}") for index in range(1, count + 1)]
+def output_paths(base: Path, images: list[OutputImage], task: str = "generate") -> list[Path]:
+    types = [image.mime_type for image in images]
+    if task == "svg" and sorted(types) != ["image/png", "image/svg+xml"]:
+        raise ApiError("Expected both a layered SVG and one PNG preview.")
+    if task == "decompose" and (not 3 <= len(images) <= 6 or set(types) != {"image/png"}):
+        raise ApiError(f"Expected 3–6 registered PNG layers; received {types}.")
+    if task == "decompose" and len({image_dimensions(image.data) for image in images}) != 1:
+        raise ApiError("Layer dimensions differ; the returned layers cannot share one canvas.")
+    paths = []
+    for index, image in enumerate(images):
+        ext = EXTENSIONS[image.mime_type]
+        if task == "svg":
+            paths.append(base if ext == ".svg" else base.with_name(base.stem + "-preview.png"))
+            continue
+        if mimetypes.guess_type(base.name)[0] == image.mime_type:
+            ext = base.suffix
+        label = f"-layer-{index}" if task == "decompose" else f"-{index+1}" if len(images) > 1 else ""
+        paths.append(base.with_name(base.stem + label + ext))
+    return paths
 
 
 def run_generate(args: argparse.Namespace) -> int:
@@ -387,17 +531,28 @@ def run_generate(args: argparse.Namespace) -> int:
     seconds = round(time.monotonic() - started, 1)
 
     if result.status == "requires_action":
-        raise ApiError("The model stopped with a client-side tool call instead of an image (status requires_action). Retry once; if it repeats, simplify the prompt.")
+        raise ApiError("The model stopped with a client-side tool call instead of an image (status requires_action). No retry was sent.")
+    if options.task == "upscale" and options.references and len(result.images) != len(options.references):
+        raise ApiError(f"Expected {len(options.references)} upscale outputs, received {len(result.images)}; no files written.")
     if not result.images:
         said = f" The model replied: {' '.join(result.text)[:400]}" if result.text else ""
         raise ApiError(f"No image was returned (status {result.status}).{said} Rephrase the request as an explicit image description.")
 
     options.out.parent.mkdir(parents=True, exist_ok=True)
     saved = []
-    for path, data in zip(output_paths(options.out, len(result.images)), result.images):
-        path.write_bytes(data)
-        size = image_dimensions(data)
-        saved.append({"path": str(path), "width": size[0] if size else None, "height": size[1] if size else None, "bytes": len(data)})
+    paths = output_paths(options.out, result.images, options.task)
+    if options.mime_type and (options.route == "interactions" or options.background == "transparent") and any(
+        i.mime_type != options.mime_type for i in result.images
+    ):
+        raise ApiError(f"Requested {options.mime_type} but received a different MIME type; no files written.")
+    if options.background == "transparent" and any(image.data[25:26] != b"\x06" for image in result.images):
+        # PNG IHDR color type 6 is RGBA. Do not mistake an opaque RGB PNG for native alpha.
+        raise ApiError("Transparent generation did not return an RGBA PNG; no files written.")
+    for path, image in zip(paths, result.images):
+        path.write_bytes(image.data)
+        size = image_dimensions(image.data)
+        saved.append({"path": str(path), "mime_type": image.mime_type, "width": size[0] if size else None,
+                      "height": size[1] if size else None, "bytes": len(image.data)})
     suggestions_path = None
     if result.search_suggestions_html:
         suggestions_path = options.out.with_suffix(".search.html")
@@ -405,7 +560,8 @@ def run_generate(args: argparse.Namespace) -> int:
 
     summary: dict[str, Any] = {
         "model": MODEL, "route": result.route, "seconds": seconds, "images": saved,
-        "settings": {"aspect_ratio": options.aspect_ratio, "image_size": options.image_size, "thinking": options.thinking},
+        "settings": {"task": options.task, "aspect_ratio": options.aspect_ratio, "image_size": options.image_size,
+                     "thinking": options.thinking if options.task != "upscale" else None, "background": options.background},
         "usage": vars(result.usage), "estimated_cost_usd": result.usage.cost_usd(),
     }
     if result.interaction_id:
@@ -433,8 +589,8 @@ def run_batch_submit(args: argparse.Namespace) -> int:
             raise UsageError(f"Line {number}: prompt is required.")
         if ratio is not None and ratio not in ASPECT_RATIOS:
             raise UsageError(f"Line {number}: unsupported ratio {ratio!r}.")
-        if size not in ("1K", "2K", "4K"):
-            raise UsageError(f"Line {number}: batch uses generateContent, which accepts 1K, 2K or 4K (got {size!r}).")
+        if size not in IMAGE_SIZES:
+            raise UsageError(f"Line {number}: size must be one of {', '.join(IMAGE_SIZES)} (got {size!r}).")
         if thinking not in THINKING_LEVELS:
             raise UsageError(f"Line {number}: thinking must be one of {', '.join(THINKING_LEVELS)}.")
         image_config = {"imageSize": size, **({"aspectRatio": ratio} if ratio else {})}
@@ -478,9 +634,11 @@ def run_batch_fetch(args: argparse.Namespace) -> int:
             items.append({"key": key, "error": entry["error"].get("message")})
             continue
         result = parse_generate_content(entry.get("response") or {})
-        paths = output_paths(out_dir / f"{key}.jpg", len(result.images))
+        if key != Path(key).name or "\\" in key:
+            raise ApiError(f"Unsafe filename in batch key: {key!r}.")
+        paths = output_paths(out_dir / f"{key}.jpg", result.images)
         for path, image in zip(paths, result.images):
-            path.write_bytes(image)
+            path.write_bytes(image.data)
         items.append({"key": key, "images": [str(p) for p in paths], "estimated_cost_usd": result.usage.cost_usd(batch=True)})
     print(json.dumps({"batch": name, "state": state, "stats": metadata.get("batchStats"), "items": items}, indent=2))
     return 0
@@ -502,9 +660,12 @@ def run_contract(_: argparse.Namespace) -> int:
         "image_size": {"response_format": {"type": "image", "image_size": "0K"}},
         "thinking_level": {"generation_config": {"thinking_level": "invalid"}},
         "mime_type": {"response_format": {"type": "image", "mime_type": "image/invalid"}},
+        "background": {"response_format": {"type": "image", "background": "invalid"}},
+        "task": {"generation_config": {"image_config": {"task": "invalid"}}},
     }
-    expected = {"aspect_ratio": set(ASPECT_RATIOS), "image_size": set(IMAGE_SIZES), "mime_type": {"image/jpeg"},
-                "thinking_level": {*THINKING_LEVELS, "low"}}  # the schema lists "low"; the model rejects it
+    # These error messages enumerate API-wide schema values, not model support.
+    expected = {"aspect_ratio": set(ASPECT_RATIOS), "image_size": {*IMAGE_SIZES, "512"}, "mime_type": {"image/jpeg", "image/png"},
+                "thinking_level": {*THINKING_LEVELS, "low", "xhigh"}, "background": set(BACKGROUNDS), "task": {"upscale", "svg_layering"}}
     report: dict[str, Any] = {"model": MODEL}
     model = request_json("GET", f"v1beta/models/{MODEL}")
     report["metadata"] = {k: model.get(k) for k in ("displayName", "inputTokenLimit", "outputTokenLimit", "supportedGenerationMethods")}
@@ -534,14 +695,17 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     generate.add_argument("--prompt-file", help="Read the prompt from a UTF-8 file.")
     generate.add_argument("--ref", action="append", default=[], help="Reference image, video, or PDF (repeatable, up to 14).")
     generate.add_argument("--ratio", choices=ASPECT_RATIOS, help="Aspect ratio. Omit to match the first reference image (or the model's default).")
-    generate.add_argument("--size", choices=IMAGE_SIZES, default="1K", help="Output size (default 1K).")
-    generate.add_argument("--thinking", choices=THINKING_LEVELS, default="medium", help="Thinking level (default medium).")
+    generate.add_argument("--size", choices=IMAGE_SIZES, help="Output tier (default 1K; upscale defaults to 2K).")
+    generate.add_argument("--thinking", choices=THINKING_LEVELS, help="Thinking level (default medium; decomposition defaults to high).")
+    generate.add_argument("--task", choices=("generate", "decompose", "svg", "upscale"), default="generate")
+    generate.add_argument("--background", choices=BACKGROUNDS, help="Native output background; transparent forces PNG.")
+    generate.add_argument("--mask", help="Binary PNG to constrain edits to a single --ref base image (white edits, black protects).")
     generate.add_argument("--search", action="store_true", help="Ground with Google web search (uses generateContent).")
     generate.add_argument("--image-search", action="store_true", help="Ground with Google image search (uses generateContent).")
     generate.add_argument("--continue", dest="continue_from", metavar="INTERACTION_ID", help="Continue a stored conversation.")
     generate.add_argument("--no-store", action="store_true", help="Do not store the interaction (cannot be continued).")
     generate.add_argument("--system", help="System instruction, such as a house style.")
-    generate.add_argument("--out", help="Output .jpg path (default: nanobanana-<timestamp>.jpg).")
+    generate.add_argument("--out", help="Output .jpg, .png (lossless), or --task svg .svg path. Multi-image outputs get distinct suffixes.")
     generate.add_argument("--dry-run", action="store_true", help="Print the request without sending it.")
     generate.set_defaults(handler=run_generate)
 
