@@ -5,33 +5,43 @@ description: Audits direct and transitive dependencies for removal. Runs on addi
 
 # Pruning dependencies
 
-Make each third-party package earn its place. Find the smallest piece of behaviour the application needs, then show which dependencies would actually disappear if the application owned that behaviour. A single import can hide a protocol. A hundred calls can all go through one trivial wrapper.
+Make each third-party package earn its place. Try deletion, then existing code or a built-in on the oldest supported target, then a small local function. Write only the behaviour the caller needs. Don't copy upstream code or recreate unused generality.
 
-## Check additions and maintenance in passing
+Find, audit and review requests are read-only. With a summary or partial export, answer from that evidence. Don't search parent directories for missing projects. Say which workspaces, graphs, targets and builds are missing.
 
-Apply this check automatically when proposing, introducing or reviewing a new dependency, upgrading packages or doing dependency housekeeping. Include changes made by automation and new transitive packages in lockfile diffs. Stay within the affected packages, their callers and the paths that keep them installed. General dependency housekeeping covers the maintained set even if no versions change.
+**Unknown savings are not zero.** Without comparable before/after builds, say “byte savings unknown” once and omit per-package sizes, even for retained packages. A smaller dependency graph doesn't establish a smaller bundle or faster build.
 
-- **Before adding:** name the needed behaviour. If the choice is yours, use an existing capability or a small, demonstrably simpler local implementation unless a package buys something concrete. If the user required a particular package, honour that choice and flag a better alternative separately.
-- **During maintenance:** compare the old and new graphs. Look for newly pulled trees, now-redundant polyfills and wrappers, overlapping utilities and optional features the app never uses. Check what the supported runtime or upgraded framework now provides. Don't delay a security fix to attempt a rewrite.
-- **When reporting:** surface a worthwhile cut briefly with the caller, alternative, actual or projected impact and one risk or check. Explain the deciding reason for a new package you chose. Otherwise skip the routine audit report. Leave unrequested removals and rewrites as suggestions.
+## Pair every proposed cut with its acceptance check
 
-For a dedicated audit, give the full findings below. A request to find, audit or rank is read-only. A request to implement covers the named scope, not every opportunity discovered along the way.
+Even in a short review, finish each recommendation with **“Verify:”** and the specific comparison that could rule it out. Propose the check in reviews. Report actual results for changes you made.
 
-## Account for the whole request
+- **Library or feature:** Include both checks: which other parent could still pull it in, and which caller output must match on a real input and an edge case. A replacement drops one path. It only removes the package if the new resolution shows no other paths.
+- **Undeclared import:** Replace the use or declare it directly before dropping its parent. A stale install can hide a broken import. Example: “Verify: from a clean install without the parent, run `reports/build` and compare the generated report.” Name the actual importing entrypoint.
+- **OS package:** Identify the stage, invoked binaries, linked libraries and runtime data. A builder-only change doesn't imply a smaller final image. Never uninstall from the host to test a hypothesis. For a command replacement, specify a success and a failure: “Verify: compare quoted output, stderr and exit status for a valid value and a missing field.”
 
-For “all”, reconcile the first-party manifests and workspace members with the resolved graphs. Account for every direct declaration by owner and scope, even if grouped by a common verdict. Cover transitive packages through the paths that bring them in. Identify missing graphs, targets, dynamic consumers and unreviewed areas; give coverage counts and the next unchecked area if partial. For a named package, follow its consumers and parents without widening the audit.
+## Check additions and upgrades in passing
 
-Separate production, development/build and optional or platform-specific installations. Use the project's pinned tools, lockfiles and supported targets. A lock entry, an installed instance and code in a deployed artefact answer different questions. For system packages in a build or image, check invoked binaries, linked libraries, runtime data and the final image separately. Never uninstall from the host to test a hypothesis.
+Check the affected packages when adding or reviewing dependencies, during upgrades and during housekeeping even if versions don't change. Include bot and lockfile changes. Compare resolutions for new transitive trees, overlapping utilities, unused features and polyfills the supported runtime has outgrown. Don't delay security fixes.
 
-Trace the **actual use** from entrypoint to symbol, options, inputs and observable result. Check wrappers, aliases, re-exports, public types, config-loaded plugins, scripts, code generation, side-effect registration and peer requirements before calling anything unused. Look for application imports of undeclared transitives that only work because another package installs them. An unused-dependency scanner supplies leads, not verdicts.
+Honour an explicitly required package. If choosing one, name the obligation that justifies it. Keep unrequested cuts advisory and brief. Example: “Ship the patch. The importer only reads plain text, so consider the core build separately. Verify: check for other parents of the archive library before counting it as gone, and compare UTF-8 output and decoding errors.” Skip the report if there's no worthwhile finding.
+
+## Follow the callers
+
+For “all”, reconcile manifests and workspace members with the resolved graphs. Account for each direct declaration by owner and scope and its transitive paths. Give coverage counts and remaining gaps. For a named package, stay with its consumers and parents.
+
+Trace entrypoint, symbol, options, inputs and observable results. Check wrappers, aliases, public types, re-exports, config-loaded plugins, scripts, code generation, side effects and peer requirements before calling anything unused. A transitive package needs a change at an edge you control: identify every introducing parent and the supported feature switch, extra or parent change. A local rewrite of a leaf doesn't change third-party callers.
+
+For a **keep**, cite the file or symbol, input and obligation a replacement would inherit. Use vetted implementations for cryptography, authentication and sanitisation. A parser alone doesn't enforce a security policy. Changing standards or data sets, accessibility interactions and cross-platform quirks can justify a one-call dependency.
+
+Rank cuts by maintenance and supply-chain cost avoided versus code, tests, future updates and failure risk inherited. Lead with the strongest reversible change or why none qualifies. Show where the replacement belongs and enough code to judge it.
 
 ## Count only what loses its last path
 
-For each proposed change, compare reachability from **all remaining roots** with the baseline in the same scope. Keep distinct resolved versions, sources, targets and peer contexts separate. Count each lost instance once, even through diamonds or cycles. Separate dropped declarations, vanished instances and package names gone entirely. Exclude already unreachable entries. Account for new dependencies and version changes separately.
+Compare reachable instances from all roots before and after each cut, alone and together. Exclude stale records, deduplicate cycles and shared paths, and separate additions from removals. Keep production, full installs and target-specific configurations separate.
 
-For example, `web → badges → colour@1` and `worker → labels → colour@1` share one instance. Dropping `badges` alone saves one instance; dropping both parents saves three in total. If another tool keeps `colour@2`, the name survives. Look for joint wins even when each individual cut looks poor. Recalculate after each change.
+Report **versioned instances** by default. Skip name totals unless asked. A name disappears only if no version survives in that scope. For example, dropping `colour@1` while a dev tool keeps `colour@2` removes one instance and zero names from the full install.
 
-When shared paths make the count uncertain, run the bundled [root ownership tool](scripts/root_owners.py) with `python3 scripts/root_owners.py graph.json` from the skill directory. It takes a **resolved** graph for one scope, not a raw lockfile. Export it programmatically from the project's resolver; don't reconstruct missing edges from package names. Example input:
+For a complete resolved graph with shared paths, run the [root ownership tool](scripts/root_owners.py) with `python3 scripts/root_owners.py graph.json` from the skill directory. It takes a file for one scope, not stdin or a raw lockfile. Use a supplied graph or export one from the resolver. For partial evidence or a change to a feature rather than a whole root, trace the known paths directly. Example input:
 
 ```json
 {
@@ -40,28 +50,18 @@ When shared paths make the count uncertain, run the bundled [root ownership tool
 }
 ```
 
-Give each direct declaration a unique label, including retained declarations. Use exact instance IDs and list every leaf explicitly. Each output group lists the roots that must **all** go to lose its instances if other edges stay fixed. For a proposed set, include every group whose roots are a subset of that set. `unreachable` is outside the baseline. Missing roots or omitted edges can make shared packages look exclusive. Check the export against the resolver. If it cannot represent the target, use native before/after graphs instead.
-
-A transitive dependency needs a change at an edge you control. Trace it back to each introducing parent. Look for an unnecessary feature, extra, adapter or default enabled upstream, even when the parent must stay. Show the supported switch or parent change that cuts that path. Writing a local version of the leaf does nothing for a third-party caller. Never delete lock entries by hand, force an incompatible override or rely on a hoisted copy. Graph projections cannot predict re-resolution, feature unification or peer changes.
-
-## Decide what to own
-
-Try deletion first, then an existing project primitive or supported platform API, then a small domain function. Check the **oldest supported target**, not just the installed runtime. For a proposed function, give its home, inputs, outputs, failure behaviour and enough of the implementation to judge the work. Write it from the caller's contract. Don't copy upstream code, vendor a package under a new name or recreate unused generality.
-
-Look for a narrower contract the application already enforces. For example, a label formatter that receives validated non-negative integers and a fixed English suffix may need only a branch for `1`. Find the validator and the language boundary. If it also formats arbitrary translated counts, the team would take on locale rules and updates. Find the counterexample that breaks the obvious rewrite before recommending it.
-
-For each **keep**, identify the concrete obligation the package handles here and why the platform or local code falls short. Maintained security boundaries, hostile-input parsing, changing standards or data sets, accessibility interactions and cross-platform quirks can justify a one-call dependency. Use vetted implementations for cryptography, authentication and sanitisation. A thin wrapper around a suitable platform primitive may still be removable. If evidence is missing, state what would settle it rather than guessing either way.
-
-Rank by cost actually avoided versus code, tests, future updates and failure risk the team inherits. Include supply-chain exposure such as install hooks or native builds, even when bundle impact is zero. Don't infer bytes, speed or security improvements from package counts. Measure claimed gains on comparable builds, workloads or artefacts.
-
-In a dedicated audit, lead with the strongest reversible change or the reason none qualifies. For each proposal link the declaration, caller and relevant dependency paths, show the replacement, what leaves and what stays, and name a check that could disprove it. Distinguish projected savings from measured results. Group shared cuts once. Separate decisions ready to implement from those needing evidence or a change to the product contract.
+Label each direct declaration, including retained ones. Preserve version, source, target and peer context in instance IDs and list every leaf explicitly. A group disappears only if **all** its roots go and other edges stay fixed. `unreachable` is outside the baseline. Check the export against the resolver: missing edges can make shared packages look exclusive.
 
 ## Prove an authorised removal
 
-Capture the baseline before changing the dependency. In a disposable environment, compare old and new behaviour through the same application boundary. Use real input shapes and the discriminating edge cases: for example, order and duplicates, Unicode, mutation, rounding, error types or cancellation. Derive expectations from callers and requirements too; matching an old bug isn't a requirement. Get agreement before narrowing public behaviour, dropping platform support or changing persisted or wire formats.
+Remove the dependency from the caller, manifest and resolved install. **Leave local package sources (such as `vendor/`) intact** unless the user separately requests their deletion. Let the package manager clean the install. If a tool asks for confirmation, stop that operation. Changing flags, scripts or tools to get past the prompt still requires approval.
 
-Change one independently reversible unit at a time. Update the owning manifest and regenerate the lock with the project's package manager. Inspect unrelated churn. Treat package hooks and build plugins as code execution: inspect and isolate them from credentials, shared data and real effects. If a required hook cannot run safely, report that gap.
+In an isolated copy, inspect hooks and keep credentials and shared services out. When the project has a lock, **run its clean locked install twice**: once before editing and once after regenerating the lock. For example, in an offline npm project with hooks disabled:
 
-Verify from a clean locked install without stale modules, global tools masking missing dependencies or cached build output. Exercise the affected application paths, including configured or downstream consumers, then run the relevant project gates. Recheck the resolved graph and any claimed artefact delta. Report regressions, skipped targets, residual paths and how to revert code, manifests and lock together. A green test against the old install proves no removal.
+1. Run `npm ci --offline --ignore-scripts` and exercise the unchanged caller on a success and a discriminating edge or error. A missing module is a setup failure, not a baseline.
+2. Update the caller and manifest in one reversible change. Regenerate the lock with `npm install --package-lock-only --offline --ignore-scripts`. Inspect unrelated churn. Don't hand-edit locks, force incompatible overrides or create links manually.
+3. Run `npm ci --offline --ignore-scripts` **again**, then replay the same cases and check configured and downstream consumers. An incremental install, prune or green test alone doesn't count. Recheck resolution and run the relevant project gates.
 
-If a tool or API behaves differently, check its installed version and version-matched official documentation. Report the discrepancy and propose a sourced correction to the canonical skill rather than changing an installed copy.
+Get agreement before changing public behaviour, supported targets or stored or wire formats. Report both installs, actual outcomes, remaining gaps and how to revert the code, manifest and lock together.
+
+Use the project's pinned tools. The npm example was checked on 2026-12-25 with npm 11.21.3 ([clean install](https://docs.npmjs.com/cli/v11/commands/npm-ci), [install](https://docs.npmjs.com/cli/v11/commands/npm-install)). If a command differs, check local help and version-matched official docs and propose a sourced correction to the canonical skill.
