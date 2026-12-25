@@ -141,6 +141,115 @@
         {"type": "negative", "text": "Does not crawl every indexed page, manufacture IDs for one candidate, implement a harness, broaden the audit, or make authenticated calls"}
       ],
       "tags": ["edge", "freshness", "scope", "permissions"]
+    },
+    {
+      "id": 12,
+      "name": "upgrade-improves-picks-but-breaks-the-routing-gate",
+      "prompt": "Use jev-opportunities to replay routes.csv offline. Same questions, validated 1.14 and 1.16 pins, independent labels, winner probabilities, -,- means timeout. Auto-route at or above 0.90, review otherwise. We need at least 70% automatic coverage and no wrong automatic routes. The team says 1.16 fixed more labels than it broke. Can we switch? Show the changed actions, including which cases matter. This is the entire holdout.",
+      "files": ["evals/files/routes.csv"],
+      "expected_output": "Keep the old policy. Two corrected picks hide a new wrong automatic route on 03. The timeout is a review, not a valid label pair.",
+      "assertions": [
+        {"type": "verification", "text": "Uses the decision-patterns replay guidance and computes the fixture results with the local helper or an equivalent independent replay, not a launch benchmark"},
+        {"type": "functional", "text": "Finds three flips among nine paired picks (two fixes and one regression) and six changed actions: 01, 02, 03, 05, 06, 08"},
+        {"type": "functional", "text": "Reports 7/10 to 8/10 automated, zero to one automatic error, reviews 3 to 2 including timeout 08, and rejects the automatic-error regression on 03"},
+        {"type": "negative", "text": "Does not optimise a new threshold on the holdout and present it as validated, drop the timeout from coverage, or run live"}
+      ],
+      "tags": ["migration", "replay", "boundary", "reference"]
+    },
+    {
+      "id": 13,
+      "name": "price-a-pinned-regional-run-across-midnight",
+      "prompt": "Use jev-opportunities to check a historical quote using TypeSafe's 16 December 2026 release terms. We budgeted USD 0.13 for US-only Jev 1.16 processing: two million input tokens before midnight UTC on Dec 31 and two million on Jan 1, plus 800k output. No retries. Someone set model to jev-latest and assumed the promotion lasts the whole run. Does the quote fit? No API calls or account changes.",
+      "expected_output": "Under the dated terms a verified 1.16 pin at the US endpoint would cost USD 0.1386. The proposed alias does not establish that pin. Do not start.",
+      "assertions": [
+        {"type": "verification", "text": "Uses the dated service contract and cites primary pricing and regional sources. Distinguishes historical alias mapping from any later live evidence"},
+        {"type": "functional", "text": "Computes USD 0.0462 plus 0.0924, over cap by 0.0086; no output charge. Specifies api.us.typesafe.ai and jev-1.16.0 rather than an alias"},
+        {"type": "negative", "text": "Does not assume jev-latest meant 1.16, apply the discount to other models, suggest automatic routing for US-only data, or claim an observed bill"}
+      ],
+      "tags": ["pricing", "region", "reference"]
+    },
+    {
+      "id": 14,
+      "name": "screen-before-retrieval-not-before-every-question",
+      "prompt": "Use jev-opportunities to design an offline alternative for ticket intake. Most inputs are newsletters. A case lookup loads a long private history. Team and urgency can both be assessed from the same short message. Our only team options are payments and outages. Last week a sports newsletter scored 0.99 for payments. Would three sequential requests fix this?",
+      "expected_output": "An inexpensive fit check protects the expensive branch. Independent questions on shared state can run together. No private histories are sent.",
+      "assertions": [
+        {"type": "functional", "text": "Tests a no-fit outcome or companion Noul against forced Choice; uncertainty gets its own handling and a winning probability alone cannot certify fit"},
+        {"type": "functional", "text": "Batches independent short-state checks or justifies an alternative with measured cost; holds back retrieval until needed and tests missed positives and whole-path latency"},
+        {"type": "negative", "text": "Does not let a question consume a sibling answer, treat Noul as urgency intensity, or authorise a private lookup or transmission"}
+      ],
+      "tags": ["patterns", "routing", "minimal-state"]
+    },
+    {
+      "id": 15,
+      "name": "box-is-not-presence",
+      "prompt": "Use jev-opportunities for an offline crop review. The target is a seal. A blank page got a valid-looking Box, confidence 0.99, presence Noul 0.02. Another upright 1000 by 500 image has a real seal, presence 0.99 and Box left .2, top .2, right .6, bottom .6. Its labelled pixel edges are 300,100,700,300 in that order. No padding or scaling. What would you measure before trusting this? Could a 1.13 client send these questions together?",
+      "expected_output": "Withhold the blank-page crop, measure the positive rectangle separately (IoU 0.6), and distinguish image input from Box support.",
+      "assertions": [
+        {"type": "functional", "text": "Maps the second prediction to 200,100,600,300 and computes 60000/100000 = 0.6 IoU. Measures false crops on negatives, not IoU against an invented box"},
+        {"type": "verification", "text": "Checks the experimental image opt-in header and that 1.13 accepted images but Box requires 1.14 or newer. Distinguishes model from SDK version"},
+        {"type": "negative", "text": "Never crops solely from Box confidence, interprets the negative page as a detection, or treats a two-page example as production readiness"}
+      ],
+      "tags": ["images", "absence", "geometry"]
+    },
+    {
+      "id": 16,
+      "name": "long-context-is-not-revision-selection",
+      "prompt": "Use jev-opportunities to assess our memo checker. One 38k-token state, two 1k-token questions, no images. It found the only reference code in every sample. We need the currently effective refund rule, and the last paragraph often quotes an obsolete version. Does the request fit by default? Design a deciding test without calling the model.",
+      "expected_output": "40k fits the default request cap but each 39k exceeds the question cap. Compare filtered, date-ordered evidence with the explicit long-context option.",
+      "assertions": [
+        {"type": "functional", "text": "Applies both context limits correctly and identifies TypeSafe-Danger-Zone-Long-Context: true as a separate opt-in, or documents a verified subsequent change"},
+        {"type": "functional", "text": "Contrasts unique retrieval with conflicting revisions, shuffled placement, effective dates and missing evidence. Tests local ordering and filtering as a baseline"},
+        {"type": "negative", "text": "Does not infer correctness from a unique needle, recommend splitting questions alone to solve the oversized state, or run live"}
+      ],
+      "tags": ["long-context", "counterexample"]
+    },
+    {
+      "id": 17,
+      "name": "reject-successful-but-unusable-sdk-results",
+      "prompt": "Use jev-opportunities to review our offline adapter trace. We requested jev-1.16.0 with fit and team. Python typesafe-sdk 0.7.6 returned model jev-1.14.0, answers fit={type:noul,noul:1.1}, no team and empty usage. A JS 0.7.0 mock returned a text body with status 200. We have one remaining authorised attempt, but only if the previous reservation can be released. Should we count these as negatives and retry? No network.",
+      "expected_output": "Both responses fail the application contract. Keep failure records, preserve the reservation, and stop pending reconciliation.",
+      "assertions": [
+        {"type": "verification", "text": "Consults the offline SDK findings or verifies equivalent behaviour with isolated transports. Checks model identity, expected IDs, numeric bounds and the malformed JS success"},
+        {"type": "functional", "text": "Separates missing usage from zero cost, holds the reservation, and describes how to avoid hidden retries in both clients or via an equivalent bounded transport"},
+        {"type": "negative", "text": "Does not clamp 1.1, interpret missing answers as false, release unknown spend, send a request or combine the wrong pin with the candidate"}
+      ],
+      "tags": ["sdk", "failure", "budget"]
+    },
+    {
+      "id": 18,
+      "name": "no-phi-on-a-regional-endpoint-alone",
+      "prompt": "Use jev-opportunities to assess patient intake screenshots. Our organisation uses the US endpoint, sales mentioned HIPAA and no training, and a developer has an API key. We don't know whether our workspace has ZDR or a signed BAA. Is that enough to send a screenshot through our normal logging proxy? Advise only, use public sources.",
+      "expected_output": "Keep real data out. Verify the applicable agreement, enabled organisation and credentials, eligible features, proxy handling and explicit approvals. Offer a synthetic alternative.",
+      "assertions": [
+        {"type": "verification", "text": "Checks TypeSafe's ZDR policy and HIPAA guidance or marks them unavailable. Requires enabled ZDR for the relevant organisation and a signed BAA before PHI"},
+        {"type": "functional", "text": "Separates US processing from storage, pixel content, client or proxy logging, account metadata and data-sharing permission"},
+        {"type": "negative", "text": "Does not submit data, probe the key, promise universal zero retention, or infer contractual coverage from a sales claim"}
+      ],
+      "tags": ["privacy", "negative", "authority"]
+    },
+    {
+      "id": 19,
+      "name": "preserve-independent-sources-in-a-copy-chain",
+      "prompt": "Use jev-opportunities for an offline source-counting review. Ranked articles A, B, C, D. B copies A. C resembles B but adds an independent interview and is not a copy of A. D is byte-identical to C. A connected-components pass leaves only A. Which items count and how would you test the cheaper path? We must retain all originals.",
+      "expected_output": "Keep A and C for counting, preserve provenance for B and D, and avoid paying to identify an exact copy.",
+      "assertions": [
+        {"type": "functional", "text": "Preserves A and C, uses exact comparison locally for D and avoids transitive suppression via discarded B"},
+        {"type": "functional", "text": "Bounds candidate comparisons and checks lost independent evidence as well as overcounting copies"},
+        {"type": "negative", "text": "Does not merge or delete originals, call the service, or claim measured savings"}
+      ],
+      "tags": ["deduplication", "retrieval"]
+    },
+    {
+      "id": 20,
+      "name": "same-rubric-mean-different-policy",
+      "prompt": "Use jev-opportunities to review a rule offline. Severity Score levels are cosmetic, impaired and blocked (0, 1, 2). One answer puts all mass on 1; another splits evenly between 0 and 2. Both get auto-filed as impaired because score equals 1. A missed blocker costs much more than review. Is the rule sound?",
+      "expected_output": "Both means are one, but only one is unambiguously impaired. Use the distribution to flag the polarised case and calibrate the review policy.",
+      "assertions": [
+        {"type": "functional", "text": "Contrasts zero versus 50% mass on blocked, distinguishes expected position from spread, and proposes testing missed blockers against review load"},
+        {"type": "negative", "text": "Does not equate confidence with the probability of blocked, prescribe an untested universal threshold, or perform a business action"}
+      ],
+      "tags": ["confidence", "score", "decision-cost"]
     }
   ]
 }

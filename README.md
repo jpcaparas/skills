@@ -116,7 +116,7 @@ Production skill for minimizing context burn during coding sessions by preferrin
   <img src="skills/engineering/jev-opportunities/skill-card.png" alt="16-bit side-scrolling pixel art badge for jev-opportunities" width="480">
 </p>
 
-Explicitly invoked audits for applications without Jev: scrape live documentation, find cost reductions, fast paths, adjudication and other semantic decision opportunities, then measure permission-gated spikes against the existing implementation.
+Explicitly invoke this skill to evaluate TypeSafe Jev for a new workflow or an existing integration. Compare routing, verification, retrieval and image checks against the current path. Replay labelled decisions offline to see which actions a model upgrade would change. Live experiments require approval.
 
 #### `maintainable-code`
 

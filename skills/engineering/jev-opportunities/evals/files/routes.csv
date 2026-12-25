@@ -1,0 +1,11 @@
+id,label,before,before_p,after,after_p
+01,billing,billing,0.90,billing,0.89
+02,tech,billing,0.82,tech,0.90
+03,sales,sales,0.99,tech,0.97
+04,tech,tech,0.96,tech,0.96
+05,billing,billing,0.89,billing,0.93
+06,sales,tech,0.86,sales,0.91
+07,billing,billing,0.97,billing,0.97
+08,tech,tech,0.95,-,-
+09,sales,sales,0.92,sales,0.90
+10,tech,tech,0.91,tech,0.93

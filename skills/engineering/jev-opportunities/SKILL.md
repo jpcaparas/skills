@@ -1,6 +1,6 @@
 ---
 name: jev-opportunities
-description: "Finds and spikes Jev optimisation opportunities in an existing application without Jev. Use only when explicitly invoked as jev-opportunities. Uses current relevant primary docs, maps costs, fast paths and adjudication, and measures approved experiments."
+description: "Evaluates TypeSafe Jev adoption and model upgrades against existing workflows. Use only when explicitly invoked as jev-opportunities. Replays decisions offline; live spikes need approval."
 disable-model-invocation: true
 compatibility: "Repository read access and public web access for discovery. Bundled docs scraper requires Python 3.11+. Live spikes require TYPESAFE_API_KEY and explicit approval; offline planning does not."
 ---
@@ -13,7 +13,7 @@ Find where Jev could improve an existing application, then test the promising de
 
 Run only when the user explicitly invokes `jev-opportunities`. Mentioning Jev, a slow endpoint, an LLM bill or an API key in the environment is not an invocation. One invocation covers this application's audit and its follow-up spikes, not other projects or a standing monitor.
 
-Confirm the premise first by inspecting manifests, configuration names, adapters and call sites, without reading secret values. If Jev is already integrated, report the boundary and ask whether to scope an incremental audit; debugging or production implementation belongs to the project's normal workflow (`integrating-typesafe`, if installed, is optional guidance, not permission to change the app).
+For an audit, inspect manifests, configuration names, adapters and call sites without reading secrets. If Jev is already integrated, name that boundary and use it as the baseline. If this contradicts a first-adoption request, propose an incremental scope before broadening it. An explicit upgrade comparison already sets that scope. For a supplied replay, use the evidence provided without looking for an application.
 
 Authority:
 
@@ -49,6 +49,8 @@ For a broad audit mark each area **candidate**, **no fit** or **unverified** wit
 - adjudication and verification of grounded facts, citations, extractions, policy compliance;
 - cheap-model cascade with narrow checks and escalation;
 - retrieval and context selection (rerank, passage choice, answerability);
+- competing revisions in long documents (compare filtering first with sending more context);
+- experimental still-image checks and single-target location (compare DOM, OCR or a detector);
 - parallel semantic checks on the same state;
 - bounded extraction from pre-parsed spans, entities, allowlisted arguments;
 - entity matching and deduplication with uncertain pairs routed to review;
@@ -57,11 +59,15 @@ For a broad audit mark each area **candidate**, **no fit** or **unverified** wit
 
 For each retained candidate record the code anchor, proposed Jev role and decision shape, docs citation, baseline, expected benefit mechanism, minimal data sent, mistake cost, fallback and a falsifiable spike, and include the simpler non-Jev alternative (better rules, indexing, batching, caching, a smaller model, no change). Keep stable IDs and preserve any already assigned. Rank by plausible net value, evidence strength, risk and effort; do not invent ROI from missing telemetry.
 
-Keep exact calculation, schema validation, authorisation, tenant isolation and side effects in code; use Jev for semantic judgments with bounded answers. A Choice winner does not prove any option fits, so allow none, unknown or review. Noul is a probability of yes, not intensity; Score is a rubric position, not an extracted measurement. Keep probability, confidence and the decision to act separate, and never turn a vendor example threshold into a universal gate.
+Keep exact calculation, schema validation, authorisation, tenant isolation and side effects in code. A Choice winner does not prove any option fits. A Box does not prove the object exists. Ask separately about fit or presence. Noul estimates the probability of yes; Score gives a possibly fractional rubric position. Confidence is not the probability of a correct action.
+
+Read [decision patterns](references/decision-patterns.md) to choose questions, test images or long documents, or compare versions. For a model change, count changed picks **and** changed actions on paired cases before recommending a switch. Run [the offline Choice replay](scripts/replay_choices.py) for labelled pairs with a winner-probability gate; the guide gives the input and limits.
+
+Read [the service contract](references/service-contract.md) for model pins, SDK behaviour, pricing, quotas, regional processing or sensitive data. Check the live primary sources before relying on mutable facts. When a contract changes, report the affected guidance with a dated source and proposed correction.
 
 ## Spikes
 
-Read `references/spike-protocol.md` when designing, preparing or running a spike; it covers experiment controls, approval and credentials, the harness, discriminating cases, cost accounting and failure handling. In short: a native-stack harness around an application-owned decision port with a replaceable Jev adapter, never wired into production entrypoints; agree candidates, data, request and spend caps and stop conditions before live execution (existing approval carries forward within that envelope; ask only to expand it); run offline contract and fallback tests, then a tiny approved live contract probe, then the task-specific comparison. Preserve partial and negative results. Synthetic live examples prove connectivity and request shape, not production quality or savings.
+Read [the spike protocol](references/spike-protocol.md) when designing, preparing or running a spike. Use the application's stack and a replaceable adapter behind an application-owned decision port. Test the contract and fallback offline. Within the approved envelope, probe the live contract before the comparison. Carry approval forward only within those bounds. Preserve partial and negative results. Synthetic smoke tests cannot establish production quality or savings.
 
 ## Report
 
