@@ -1,0 +1,17 @@
+{
+  "name": "dispatch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turn a URL-encoded warehouse booking into a dispatch label.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/dispatch.cjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dispatch-label-json": "file:vendor/dispatch-label-json",
+    "form-value": "file:vendor/form-value"
+  }
+}

@@ -28,6 +28,7 @@ For one skill, use the exact command beside its card below. To install a categor
 
 - Hardening a codebase? Start with `maintainable-code`, `strong-types`, and `maintainable-tests`.
 - Auditing hidden lifecycle rules? Explicitly invoke `auditing-state-machines` for evidence-backed findings before refactoring.
+- Paying for a whole package to call one function? Use `pruning-dependencies` to see what you can replace and what would actually disappear.
 - Orienting yourself before a change? Try `zoom-out`, `eli12`, or `product-question`.
 - Turning source material into something useful? Try `youtube-transcript-dossier`, `better-writing`, or `to-diagram`.
 - Building visual output? Explore `interface-design-taste`, `modernize-ui`, `nanobanana`, or `oneshot-websites`; for videos and photos, `fun-supercut`.
@@ -126,6 +127,16 @@ Explicitly invoked audits for applications without Jev: scrape live documentatio
 </p>
 
 Passive production skill for keeping generated code maintainable, properly decomposed, strongly typed where the codebase supports it, resilient to production failures (jobs, queues, retries, observability), and easy to isolate in tests through replaceable dependency boundaries. It also covers turning a recurring mistake into a validator, normalizer, fixture or CI check.
+
+#### `pruning-dependencies`
+
+`npx skills add jpcaparas/skills --skill pruning-dependencies`
+
+<p align="center">
+  <img src="skills/engineering/pruning-dependencies/skill-card.png" alt="16-bit side-scrolling pixel art badge for pruning-dependencies" width="480">
+</p>
+
+Checks new dependencies, upgrades and housekeeping for packages you could drop in favour of built-ins or a small local function. On request, audits the whole app and ranks replacements by the work they save and the behaviour you would have to maintain. Traces shared dependencies to show which packages disappear together and verifies requested removals against a clean install.
 
 #### `ripgrep`
 

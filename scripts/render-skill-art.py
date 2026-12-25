@@ -69,6 +69,7 @@ SKILL_SCENES = {
     "parallel-efficiency": "a calm conductor at a switchboard of parallel glowing rails choosing the shortest lit track for a small courier orb, with a brass coin meter and dimmed express lines in the distance",
     "preventing-ui-slop": "a careful craftsperson removing tangled ornamental ribbons and stray sparkling trinkets from a sturdy miniature doorway, revealing clear aligned steps and a simple useful handle, with discarded decorations in a small tray beside the workbench",
     "product-question": "a side-scrolling path of user-flow tiles and glowing inquiry gems leading toward a code city skyline, with simple unlabeled connectors and no screens or papers",
+    "pruning-dependencies": "a miniature gardener with oversized amber pruning shears snipping one dead branch carrying a cluster of wooden crates from a sculptural teal bonsai, leaving the strong shared trunk and its two leafy branches intact, on a garden wall at dusk",
     "repository-readme-writer": "a project book shrine assembled from setup tools, blank blocks, and guide rails",
     "ripgrep": "a magnifying beam racing through file shelves and lighting up matching pixels",
     "scaffold-hooks": "a universal agent hook switchboard routing four harness cables into one shared script rail",

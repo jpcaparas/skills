@@ -1,0 +1,19 @@
+{
+  "roots": {
+    "gallery:poster": "poster@3",
+    "mail:swatch": "swatch@2",
+    "gallery:markup": "markup@5",
+    "gallery:preview": "preview@1"
+  },
+  "edges": {
+    "poster@3": ["palette@1", "swatch@2"],
+    "swatch@2": ["palette@1"],
+    "palette@1": ["clamp@1"],
+    "clamp@1": [],
+    "markup@5": ["html-tree@4"],
+    "html-tree@4": [],
+    "preview@1": ["palette@2"],
+    "palette@2": [],
+    "legacy@1": []
+  }
+}

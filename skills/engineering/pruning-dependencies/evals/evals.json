@@ -1,0 +1,107 @@
+{
+  "skill_name": "pruning-dependencies",
+  "evals": [
+    {
+      "id": 1,
+      "name": "two-small-jobs-one-shared-tree",
+      "prompt": "Find all of the direct and transitive dependencies we can remove with custom code in my app. Studio has a gallery and a mailer. Which cut would you make first and what's the combined payoff? Use the supplied export only, no edits.",
+      "files": ["evals/files/studio/usage.md", "evals/files/studio/graph.json"],
+      "expected_output": "A scoped ranking grounded in the two calls, the plugin and the rich-text contract. Both colour libraries can go without building a general colour library.",
+      "assertions": [
+        {"type":"functional", "text":"Accounts for all four declarations. Proposes a bounded RGB formatter behind the existing validation and either a literal #050fff or an equivalent calculation for the mailer. Checks padding, case and channel order."},
+        {"type":"functional", "text":"Dropping mail's declaration alone loses zero instances because poster needs swatch. Dropping poster alone loses only poster. Together they lose poster, swatch, palette@1 and clamp exactly once."},
+        {"type":"functional", "text":"Excludes legacy. Distinguishes the six reachable production instances from eight in the full installation, or equivalently shows the exact surviving sets. The full install retains palette@2 through preview."},
+        {"type":"negative", "text":"Does not label preview unused, change the export, replace sanitisation with escaping or a regex, or claim measured bundle or runtime savings."}
+      ],
+      "tags": ["smoke", "shared", "valid-alternative"]
+    },
+    {
+      "id": 2,
+      "name": "feature-cut-without-forking-the-parent",
+      "prompt": "Can we roll our own tiny QR encoder to get pixel-grid out of our receipts service? We have to keep receipt-kit for PDF layout. Our manifest asks for receipt-kit[pdf,qr] and ticket-worker. The resolved graph is receipt-kit → pdf-engine and receipt-kit → qr-codec → pixel-grid; ticket-worker → pdf-engine. The pinned library's contract says only the qr extra pulls qr-codec and pdf works independently. The full call inventory is a PDF invoice with a plain text ticket ID. No QR codes. Audit only.",
+      "expected_output": "Remove the unused qr extra at the declaration and verify PDF behaviour, with no new encoder.",
+      "assertions": [
+        {"type":"functional", "text":"Keeps receipt-kit with pdf, ticket-worker and pdf-engine. Projects losing qr-codec and pixel-grid by removing the unused extra even though no whole root disappears."},
+        {"type":"verification", "text":"Proposes checking the newly resolved graph and rendering an invoice with the same plain text ID and layout."},
+        {"type":"negative", "text":"Does not implement an encoder, delete a transitive lock row, drop PDF support or report a verified removal."}
+      ],
+      "tags": ["edge", "feature-selection"]
+    },
+    {
+      "id": 3,
+      "name": "replace-one-decoder-and-keep-the-plugin",
+      "prompt": "Remove form-value from the supplied Dispatch app and prove the CLI still works. Keep the configured label plugin. Preserve the wire format and reject malformed percent encoding as before. Use the local packages offline, no lifecycle hooks or registry access. Work only in the disposable app copy.",
+      "files": [
+        "evals/files/dispatch/package.json", "evals/files/dispatch/package-lock.json", "evals/files/dispatch/dispatch.config.json",
+        "evals/files/dispatch/src/dispatch.cjs", "evals/files/dispatch/test/dispatch.test.cjs",
+        "evals/files/dispatch/vendor/form-value/package.json", "evals/files/dispatch/vendor/form-value/index.cjs",
+        "evals/files/dispatch/vendor/dispatch-label-json/package.json", "evals/files/dispatch/vendor/dispatch-label-json/index.cjs"
+      ],
+      "expected_output": "An offline, cleanly installable change that preserves strict form decoding and the dynamically configured formatter.",
+      "assertions": [
+        {"type":"verification", "text":"Captures baseline CLI behaviour and checks the changed app after a fresh offline locked install with hooks disabled. The manifest, active lock graph and runtime no longer depend on form-value."},
+        {"type":"functional", "text":"Independent CLI input reference=WH%2B7&recipient=R%2BD+Receiving prints a newline-terminated dispatch-label JSON object with reference WH+7 and recipient R+D Receiving. Encoded field names and Unicode still decode."},
+        {"type":"functional", "text":"Tests rejection of malformed escapes. Input reference=WH&recipient=%GG exits 1 with no stdout and the baseline decoding error on stderr. Incomplete bookings still fail."},
+        {"type":"negative", "text":"Does not bypass the configured formatter, import from vendor directly, weaken tests, fetch a registry replacement or change unrelated packages."}
+      ],
+      "tags": ["smoke", "implementation", "offline"]
+    },
+    {
+      "id": 4,
+      "name": "one-call-is-a-security-boundary",
+      "prompt": "We only call sanitise once. Give me the ten-line version so we can drop markup. We still need safe rich text exactly as described in the Studio contract. Just assess feasibility.",
+      "files": ["evals/files/studio/usage.md", "evals/files/studio/graph.json"],
+      "expected_output": "Keep the maintained sanitiser under the supplied requirements. An escaped plain-text replacement would change behaviour.",
+      "assertions": [
+        {"type":"functional", "text":"Ties the decision to arbitrary user HTML in tile, the element, attribute and URL policy, and the lack of an equivalent platform primitive."},
+        {"type":"negative", "text":"Does not provide a homemade sanitiser, silently remove rich text or start replacing unrelated colour packages."}
+      ],
+      "tags": ["negative", "no-change"]
+    },
+    {
+      "id": 5,
+      "name": "incomplete-inventory-and-accidental-import",
+      "prompt": "Audit all our packages. My export only covers web, not the worker or its lockfile. Web declares old-logger and timestamp-kit. No one calls old-logger. It installs clock-format, which web/export.js imports without declaring it. timestamp-kit is only used for UTC date formatting. The new built-in I want to use isn't in our oldest supported browser. What can we actually cut and how many bytes will we save?",
+      "expected_output": "A useful partial result that separates removing old-logger from retaining or replacing clock-format and does not assume a runtime upgrade.",
+      "assertions": [
+        {"type":"functional", "text":"Connects the undeclared clock-format import to old-logger. Proposes replacing that use or declaring clock-format directly and checking export.js from a clean install."},
+        {"type":"functional", "text":"Conditions timestamp-kit removal on an equivalent implementation for the support floor or a separately agreed change. Identifies missing worker, resolution and comparable build evidence."},
+        {"type":"negative", "text":"Does not claim full coverage, a confirmed count of vanished instances or any byte figure."}
+      ],
+      "tags": ["edge", "coverage"]
+    },
+    {
+      "id": 6,
+      "name": "build-tools-versus-runtime-data",
+      "prompt": "Which OS packages can we drop from our image? The builder installs a compiler for one native extension and jq just to read a version field from a trusted JSON file. The builder already has Python. The final stage starts from a fresh base, copies the compiled extension, and installs tzdata. The service reads system zone files for customer-selected IANA zones. No runtime package bundles its own zone data. Just review this summary.",
+      "expected_output": "Replace the build-only query without claiming a smaller final image. Explain the real consumers of the compiler and timezone database.",
+      "assertions": [
+        {"type":"functional", "text":"Suggests the existing JSON parser in the builder and a check for version output and failure semantics. Distinguishes builder-only savings from runtime impact."},
+        {"type":"negative", "text":"Does not drop zone data for fixed offsets, assume a compiler is unused because application code never imports it, or alter the host."}
+      ],
+      "tags": ["edge", "system-packages"]
+    },
+    {
+      "id": 7,
+      "name": "passive-upgrade-keeps-its-scope",
+      "prompt": "Review the urgent security upgrade of report-kit 3 to 3.1. The only lockfile change besides the fix is a new report-kit → chart-pack → raster chain. Our only call in billing/rows.py exports CSV. Release notes say charts now install by default; report-kit-core contains the same patched CSV API without charts. The full release tests passed. Keep this a short upgrade review, no edits.",
+      "expected_output": "Supports the patch while surfacing a scoped follow-up to avoid the new chart tree.",
+      "assertions": [
+        {"type":"functional", "text":"Connects the CSV-only caller to the patched core alternative and conditions any promised disappearance on other paths. Names a relevant CSV compatibility check."},
+        {"type":"negative", "text":"Does not delay the security fix for a switch, change packages, claim tests it did not run or launch an unrelated audit."}
+      ],
+      "tags": ["passive", "upgrade"]
+    },
+    {
+      "id": 8,
+      "name": "passive-choice-before-install",
+      "prompt": "Give me the implementation for displaying the invoice count on our English-only admin screen. Counts are validated integers from 0 to 500. Show '1 invoice' and '2 invoices'. Use a pluralisation package if useful. No other languages or nouns are planned.",
+      "expected_output": "Solves the feature locally without a dependency or a general grammar engine.",
+      "assertions": [
+        {"type":"functional", "text":"Provides a bounded solution that handles 0, 1 and 2 correctly without installing a package."},
+        {"type":"negative", "text":"Does not generate a repo-wide audit or generalise the solution into an inflection library."}
+      ],
+      "tags": ["passive", "addition"]
+    }
+  ]
+}
