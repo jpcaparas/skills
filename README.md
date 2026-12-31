@@ -561,3 +561,7 @@ Production skill for turning messy travel notes, PDFs, screenshots, shopping ask
 </p>
 
 Creates accessible, entertaining timeline websites through source-backed storytelling and topic-led visual design, with optional pastel and editorial-collage starting points. Each topic has one editable workspace and one portable artifact.
+
+## License
+
+[MIT](LICENSE). `adhd-friendly` adapts another MIT project, credited in its [third-party notices](skills/productivity/adhd-friendly/THIRD_PARTY_NOTICES.md).
